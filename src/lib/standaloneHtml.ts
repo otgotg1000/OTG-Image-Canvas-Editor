@@ -111,12 +111,59 @@ export function buildStandaloneHtml(): string {
 
 <div class="layout">
   <aside class="sidebar">
+    <div class="section" id="userPresetsWrap">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <h2 class="section-title" id="tUserPresets">My Presets</h2>
+        <button type="button" class="btn" id="openPresetBtn" style="padding:3px 8px;font-size:11px">+ Save</button>
+      </div>
+      <form id="presetForm" class="hidden" style="display:flex;gap:6px;margin-top:4px">
+        <input id="presetNameInput" class="input" type="text" maxlength="60" placeholder="Preset name..." style="flex:1;min-width:0;padding:5px 8px;font-size:12px" />
+        <button type="submit" class="btn btn-primary" id="savePresetSubmit" style="padding:5px 10px;font-size:12px">Save</button>
+      </form>
+      <div id="userPresetsList" style="display:flex;flex-direction:column;gap:4px;max-height:150px;overflow-y:auto"></div>
+      <div id="noPresetsHint" style="font-size:11px;color:var(--muted)">Save your current settings for one-click reuse.</div>
+    </div>
+
     <div class="section">
       <h2 class="section-title" id="tCanvasSize">Canvas Size</h2>
       <div class="seg" style="width:100%">
-        <button type="button" id="modeFixed" class="active" style="flex:1">Fixed</button>
-        <button type="button" id="modeRel" style="flex:1">Relative</button>
-        <button type="button" id="modeRatio" style="flex:1">Ratio</button>
+        <button type="button" id="modeFixed" class="active" style="flex:1;padding:5px 6px">Fixed</button>
+        <button type="button" id="modeRel" style="flex:1;padding:5px 6px">Relative</button>
+        <button type="button" id="modeRatio" style="flex:1;padding:5px 6px">Ratio</button>
+        <button type="button" id="modeResize" style="flex:1;padding:5px 6px">Resize</button>
+      </div>
+
+      <div id="resizePane" class="hidden" style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+        <div class="seg" style="width:100%">
+          <button type="button" id="rsUnitPct" class="active" style="flex:1">Percent (%)</button>
+          <button type="button" id="rsUnitPx" style="flex:1">Pixels (px)</button>
+        </div>
+        <div id="rsPctRow" style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <input id="rsPctRange" type="range" min="10" max="300" step="1" value="100" style="flex:1" />
+            <input id="rsPctInput" class="input mono" type="number" min="1" max="1000" step="1" value="100" style="width:78px" />
+            <span class="mono" style="font-size:12px;color:var(--muted)">%</span>
+          </div>
+          <div class="presets" id="rsPctPresets">
+            <button type="button" data-rp="25">25%</button>
+            <button type="button" data-rp="50">50%</button>
+            <button type="button" data-rp="75">75%</button>
+            <button type="button" data-rp="100">100%</button>
+            <button type="button" data-rp="150">150%</button>
+            <button type="button" data-rp="200">200%</button>
+          </div>
+        </div>
+        <div id="rsPxRow" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+          <div class="field-row">
+            <div class="field"><label for="rsW" id="tRsW">Width (px)</label><input id="rsW" class="input mono" type="number" min="1" max="16384" value="1080" /></div>
+            <div class="field"><label for="rsH" id="tRsH">Height (px)</label><input id="rsH" class="input mono" type="number" min="1" max="16384" value="1080" /></div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--secondary);cursor:pointer">
+            <input type="checkbox" id="rsLock" checked />
+            <span id="tRsLock">Lock ratio</span>
+          </label>
+        </div>
+        <div style="font-size:11px;color:var(--muted)" id="tRsHint">Scales canvas and image together with no cropping.</div>
       </div>
 
       <div id="fixedPane" style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
@@ -190,6 +237,82 @@ export function buildStandaloneHtml(): string {
           <div class="field"><label for="mLeft" id="tLeft">Left (px)</label><input id="mLeft" class="input mono" type="number" value="40" /></div>
         </div>
         <div style="font-size:12px;color:var(--muted)" id="tMarginHint">Positive expands; negative crops inward.</div>
+      </div>
+
+      <div id="outputResizeWrap" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:6px">
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:500;color:var(--ink);cursor:pointer">
+          <span id="tOutRsHeading">Resize final output</span>
+          <input type="checkbox" id="outRsEnabled" />
+        </label>
+        <div id="outRsBody" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+          <div class="seg" style="width:100%">
+            <button type="button" id="outRsUnitPct" class="active" style="flex:1">Percent (%)</button>
+            <button type="button" id="outRsUnitPx" style="flex:1">Pixels (px)</button>
+          </div>
+          <div id="outRsPctRow" style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <input id="outRsPctRange" type="range" min="10" max="300" step="1" value="100" style="flex:1" />
+              <input id="outRsPctInput" class="input mono" type="number" min="1" max="1000" step="1" value="100" style="width:74px" />
+              <span class="mono" style="font-size:12px;color:var(--muted)">%</span>
+            </div>
+            <div class="presets" id="outRsPctPresets">
+              <button type="button" data-orp="25">25%</button>
+              <button type="button" data-orp="50">50%</button>
+              <button type="button" data-orp="75">75%</button>
+              <button type="button" data-orp="100">100%</button>
+              <button type="button" data-orp="150">150%</button>
+              <button type="button" data-orp="200">200%</button>
+            </div>
+          </div>
+          <div id="outRsPxRow" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+            <div class="field-row">
+              <div class="field"><label for="outRsW" id="tOutRsW">Width (px)</label><input id="outRsW" class="input mono" type="number" min="1" max="16384" value="1080" /></div>
+              <div class="field"><label for="outRsH" id="tOutRsH">Height (px)</label><input id="outRsH" class="input mono" type="number" min="1" max="16384" value="1080" /></div>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--secondary);cursor:pointer">
+              <input type="checkbox" id="outRsLock" checked />
+              <span id="tOutRsLock">Lock ratio</span>
+            </label>
+          </div>
+          <div id="outRsReadout" class="mono hidden" style="font-size:11px;color:var(--secondary);border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--subtle);display:flex;justify-content:space-between"></div>
+          <div style="font-size:11px;color:var(--muted)" id="tOutRsHint">Scales the full canvas after framing so added space or ratio is kept.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <h2 class="section-title" id="tContentScale">Content Scale</h2>
+        <button type="button" class="btn" id="scaleLockBtn" aria-pressed="true" style="padding:3px 8px;font-size:11px;border-color:var(--accent);background:var(--accent-soft);color:var(--accent)">Lock</button>
+      </div>
+      <div id="scaleLockedRow" style="display:flex;align-items:center;gap:8px">
+        <input id="scaleRange" type="range" min="10" max="300" step="1" value="100" style="flex:1" />
+        <input id="scalePct" class="input mono" type="number" min="1" max="1000" step="1" value="100" style="width:78px" />
+        <span class="mono" style="font-size:12px;color:var(--muted)">%</span>
+      </div>
+      <div id="scaleUnlockedRow" class="field-row hidden">
+        <div class="field"><label for="scaleWPct" id="tScaleW">Width (%)</label><input id="scaleWPct" class="input mono" type="number" min="1" max="1000" step="1" value="100" /></div>
+        <div class="field"><label for="scaleHPct" id="tScaleH">Height (%)</label><input id="scaleHPct" class="input mono" type="number" min="1" max="1000" step="1" value="100" /></div>
+      </div>
+      <div class="presets" id="scalePresets" style="align-items:center">
+        <button type="button" data-sc="50">50%</button>
+        <button type="button" data-sc="75">75%</button>
+        <button type="button" data-sc="100">100%</button>
+        <button type="button" data-sc="125">125%</button>
+        <button type="button" data-sc="150">150%</button>
+        <button type="button" data-sc="200">200%</button>
+        <button type="button" id="fitContentBtn" style="margin-left:auto;color:var(--ink)" disabled>Fit Border</button>
+      </div>
+      <div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="font-size:12px;font-weight:500" id="tOffsetHeading">Position Offset</span>
+          <button type="button" class="btn hidden" id="offsetResetBtn" style="padding:2px 8px;font-size:11px">Center</button>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="offsetX" id="tOffsetX">X (px)</label><input id="offsetX" class="input mono" type="number" step="1" value="0" /></div>
+          <div class="field"><label for="offsetY" id="tOffsetY">Y (px)</label><input id="offsetY" class="input mono" type="number" step="1" value="0" /></div>
+        </div>
+        <div style="font-size:11px;color:var(--muted)" id="tOffsetHint">Drag preview or enter X/Y px.</div>
       </div>
     </div>
 
@@ -319,11 +442,17 @@ export function buildStandaloneHtml(): string {
 (function () {
   var I18N = {
     en: {
-      canvasSize: "Canvas Size", fixed: "Fixed", rel: "Relative", ratio: "Ratio",
+      canvasSize: "Canvas Size", fixed: "Fixed", rel: "Relative", ratio: "Ratio", resize: "Resize",
+      userPresets: "My Presets", openPreset: "+ Save", savePreset: "Save", presetPh: "Preset name...",
+      noPresets: "Save your current settings for one-click reuse.", presetSaved: "Preset saved.", presetUpdated: "Preset updated.", presetApplied: "Preset applied.", presetDeleted: "Preset deleted.",
+      rsPct: "Percent (%)", rsPx: "Pixels (px)", rsLock: "Lock ratio", rsHint: "Scales canvas and image together with no cropping.",
+      outRsHeading: "Resize final output", outRsHint: "Scales the full canvas after framing so added space or ratio is kept.",
       ratioW: "Ratio W", ratioH: "Ratio H", expand: "Expand (Pad)", crop: "Reduce (Crop)", ratioAdj: "Adjust canvas (px)",
       width: "Width (px)", height: "Height (px)", anchor: "Anchor position",
       link: "Link all sides", top: "Top (px)", right: "Right (px)", bottom: "Bottom (px)", left: "Left (px)",
       marginHint: "Positive expands; negative crops inward.",
+      contentScale: "Content Scale", scaleLock: "Lock", scaleUnlock: "Unlocked", scaleW: "Width (%)", scaleH: "Height (%)", fitBorder: "Fit Border", errScale: "Content scale must be between 1% and 1000%.",
+      offsetHeading: "Position Offset", offsetReset: "Center", offsetHint: "Drag preview or enter X/Y px.",
       output: "Output & Transparency", trans: "Transparent", solid: "Solid color",
       format: "Output format", fmtOrig: "Keep original", quality: "WEBP quality", suffix: "Filename suffix",
       batchDl: "Batch download", dlZip: "Auto ZIP", dlInd: "Each", dlMan: "Manual",
@@ -343,11 +472,17 @@ export function buildStandaloneHtml(): string {
       theme: { system: "System", light: "Light", dark: "Dark" }
     },
     id: {
-      canvasSize: "Ukuran Canvas", fixed: "Tetap", rel: "Margin", ratio: "Rasio",
+      canvasSize: "Ukuran Canvas", fixed: "Tetap", rel: "Margin", ratio: "Rasio", resize: "Resize",
+      userPresets: "Preset Saya", openPreset: "+ Simpan", savePreset: "Simpan", presetPh: "Nama preset...",
+      noPresets: "Simpan settingan saat ini untuk dipakai ulang sekali klik.", presetSaved: "Preset disimpan.", presetUpdated: "Preset diperbarui.", presetApplied: "Preset diterapkan.", presetDeleted: "Preset dihapus.",
+      rsPct: "Persen (%)", rsPx: "Piksel (px)", rsLock: "Kunci rasio", rsHint: "Mengubah ukuran canvas dan gambar bersamaan tanpa terpotong.",
+      outRsHeading: "Resize hasil akhir", outRsHint: "Mengubah ukuran canvas setelah penambahan margin/rasio tanpa membuangnya.",
       ratioW: "Rasio L", ratioH: "Rasio T", expand: "Perbesar (Pad)", crop: "Perkecil (Crop)", ratioAdj: "Ubah ukuran (px)",
       width: "Lebar (px)", height: "Tinggi (px)", anchor: "Posisi anchor",
       link: "Hubungkan semua sisi", top: "Atas (px)", right: "Kanan (px)", bottom: "Bawah (px)", left: "Kiri (px)",
       marginHint: "Positif memperluas; negatif memotong ke dalam.",
+      contentScale: "Ukuran Isi (Skala)", scaleLock: "Kunci", scaleUnlock: "Bebas", scaleW: "Lebar (%)", scaleH: "Tinggi (%)", fitBorder: "Pas ke Tepi", errScale: "Skala isi harus antara 1% hingga 1000%.",
+      offsetHeading: "Geser Posisi Isi", offsetReset: "Tengah", offsetHint: "Tarik preview atau isi X/Y px.",
       output: "Output & Transparansi", trans: "Transparan", solid: "Warna solid",
       format: "Format output", fmtOrig: "Ikuti asli", quality: "Kualitas WEBP", suffix: "Akhiran nama file",
       batchDl: "Unduhan batch", dlZip: "ZIP Otomatis", dlInd: "Satuan", dlMan: "Manual",
@@ -380,6 +515,9 @@ export function buildStandaloneHtml(): string {
     mode: "fixed", targetW: 1080, targetH: 1080, anchor: "mc",
     top: 40, right: 40, bottom: 40, left: 40, linked: true,
     ratioW: 1, ratioH: 1, ratioFit: "expand", ratioAdj: 0,
+    rsUnit: "percent", rsPct: 100, rsW: 1080, rsH: 1080, rsLock: true,
+    outRsOn: false, outRsUnit: "percent", outRsPct: 100, outRsW: 1080, outRsH: 1080, outRsLock: true,
+    scaleX: 100, scaleY: 100, scaleLocked: true, offsetX: 0, offsetY: 0,
     bgType: "transparent", bgColor: "#FFFFFF",
     format: "original", quality: 0.92, suffix: "_canvas", dlMode: "zip",
     view: "after", backdrop: "checker", zoom: "fit",
@@ -456,10 +594,22 @@ export function buildStandaloneHtml(): string {
     document.documentElement.lang = state.lang;
     $("langEn").classList.toggle("active", state.lang === "en");
     $("langId").classList.toggle("active", state.lang === "id");
+    $("tUserPresets").textContent = t.userPresets;
+    $("openPresetBtn").textContent = t.openPreset;
+    $("savePresetSubmit").textContent = t.savePreset;
+    $("presetNameInput").placeholder = t.presetPh;
+    $("noPresetsHint").textContent = t.noPresets;
     $("tCanvasSize").textContent = t.canvasSize;
     $("modeFixed").textContent = t.fixed;
     $("modeRel").textContent = t.rel;
     $("modeRatio").textContent = t.ratio;
+    $("modeResize").textContent = t.resize;
+    $("rsUnitPct").textContent = t.rsPct; $("rsUnitPx").textContent = t.rsPx;
+    $("tRsW").textContent = t.width; $("tRsH").textContent = t.height;
+    $("tRsLock").textContent = t.rsLock; $("tRsHint").textContent = t.rsHint;
+    $("tOutRsHeading").textContent = t.outRsHeading; $("tOutRsHint").textContent = t.outRsHint;
+    $("outRsUnitPct").textContent = t.rsPct; $("outRsUnitPx").textContent = t.rsPx;
+    $("tOutRsW").textContent = t.width; $("tOutRsH").textContent = t.height; $("tOutRsLock").textContent = t.rsLock;
     $("tRatioW").textContent = t.ratioW; $("tRatioH").textContent = t.ratioH;
     $("fitExpand").textContent = t.expand; $("fitCrop").textContent = t.crop;
     $("tRatioAdj").textContent = t.ratioAdj; $("tRatioAnchor").textContent = t.anchor;
@@ -470,6 +620,13 @@ export function buildStandaloneHtml(): string {
     $("tTop").textContent = t.top; $("tRight").textContent = t.right;
     $("tBottom").textContent = t.bottom; $("tLeft").textContent = t.left;
     $("tMarginHint").textContent = t.marginHint;
+    $("tContentScale").textContent = t.contentScale;
+    $("tScaleW").textContent = t.scaleW; $("tScaleH").textContent = t.scaleH;
+    $("fitContentBtn").textContent = t.fitBorder;
+    $("tOffsetHeading").textContent = t.offsetHeading;
+    $("offsetResetBtn").textContent = t.offsetReset;
+    $("tOffsetHint").textContent = t.offsetHint;
+    syncScaleUI();
     $("tOutput").textContent = t.output;
     $("bgTrans").textContent = t.trans; $("bgSolid").textContent = t.solid;
     $("tFormat").textContent = t.format; $("tFmtOrig").textContent = t.fmtOrig;
@@ -494,12 +651,35 @@ export function buildStandaloneHtml(): string {
   }
 
   function computeTransform(sw, sh) {
+    var sx = Number(state.scaleX), sy = state.scaleLocked ? sx : Number(state.scaleY);
+    if (!isFinite(sx) || !isFinite(sy) || sx < 1 || sy < 1 || sx > 1000 || sy > 1000) {
+      return { valid: false, err: I18N[state.lang].errScale };
+    }
+    var dw = Math.max(1, Math.round(sw * (sx / 100)));
+    var dh = Math.max(1, Math.round(sh * (sy / 100)));
     var ow, oh, dx, dy;
-    if (state.mode === "fixed") {
+    if (state.mode === "resize") {
+      if (state.rsUnit === "percent") {
+        var rp = Number(state.rsPct);
+        if (!isFinite(rp) || rp < 1 || rp > 1000) return { valid: false, err: I18N[state.lang].errScale };
+        ow = Math.max(1, Math.round(sw * (rp / 100))); oh = Math.max(1, Math.round(sh * (rp / 100)));
+      } else {
+        var rw0 = Math.round(Number(state.rsW)), rh0 = Math.round(Number(state.rsH));
+        if (!rw0 || !rh0 || rw0 < 1 || rh0 < 1) return { valid: false, err: I18N[state.lang].errInvalid };
+        if (state.rsLock) {
+          var ff = Math.min(rw0 / sw, rh0 / sh);
+          ow = Math.max(1, Math.round(sw * ff)); oh = Math.max(1, Math.round(sh * ff));
+        } else { ow = rw0; oh = rh0; }
+      }
+      dw = Math.max(1, Math.round(ow * (sx / 100)));
+      dh = Math.max(1, Math.round(oh * (sy / 100)));
+      var af0 = ANCHORS.find(function(a) { return a[0] === state.anchor; }) || ANCHORS[4];
+      dx = Math.round((ow - dw) * af0[1]); dy = Math.round((oh - dh) * af0[2]);
+    } else if (state.mode === "fixed") {
       ow = Math.round(Number(state.targetW)); oh = Math.round(Number(state.targetH));
       if (!ow || !oh || ow < 1 || oh < 1) return { valid: false, err: I18N[state.lang].errInvalid };
       var af = ANCHORS.find(function(a) { return a[0] === state.anchor; }) || ANCHORS[4];
-      dx = Math.round((ow - sw) * af[1]); dy = Math.round((oh - sh) * af[2]);
+      dx = Math.round((ow - dw) * af[1]); dy = Math.round((oh - dh) * af[2]);
     } else if (state.mode === "ratio") {
       var rw = Number(state.ratioW), rh = Number(state.ratioH);
       if (!rw || !rh || rw <= 0 || rh <= 0) return { valid: false, err: I18N[state.lang].errInvalid };
@@ -513,15 +693,83 @@ export function buildStandaloneHtml(): string {
       oh = Math.round(ow / tr);
       if (ow < 1 || oh < 1) return { valid: false, err: I18N[state.lang].errCrop };
       var af2 = ANCHORS.find(function(a) { return a[0] === state.anchor; }) || ANCHORS[4];
-      dx = Math.round((ow - sw) * af2[1]); dy = Math.round((oh - sh) * af2[2]);
+      dx = Math.round((ow - dw) * af2[1]); dy = Math.round((oh - dh) * af2[2]);
     } else {
       var l = Math.round(Number(state.left) || 0), r = Math.round(Number(state.right) || 0);
       var t = Math.round(Number(state.top) || 0), b = Math.round(Number(state.bottom) || 0);
-      ow = sw + l + r; oh = sh + t + b; dx = l; dy = t;
+      ow = sw + l + r; oh = sh + t + b;
+      dx = l + Math.round((sw - dw) / 2); dy = t + Math.round((sh - dh) / 2);
       if (ow < 1 || oh < 1) return { valid: false, err: I18N[state.lang].errCrop };
     }
     if (ow > 16384 || oh > 16384) return { valid: false, err: I18N[state.lang].errMax };
-    return { valid: true, sw: sw, sh: sh, ow: ow, oh: oh, dx: dx, dy: dy };
+    var ox = Math.round(Number(state.offsetX) || 0), oy = Math.round(Number(state.offsetY) || 0);
+    dx = (dx + ox) || 0; dy = (dy + oy) || 0;
+    var stW = ow, stH = oh, fw = ow, fh = oh;
+    if (state.mode !== "resize" && state.outRsOn) {
+      if (state.outRsUnit === "percent") {
+        var orp = Number(state.outRsPct);
+        if (!isFinite(orp) || orp < 1 || orp > 1000) return { valid: false, err: I18N[state.lang].errScale };
+        fw = Math.max(1, Math.round(stW * (orp / 100))); fh = Math.max(1, Math.round(stH * (orp / 100)));
+      } else {
+        var orw = Math.round(Number(state.outRsW)), orh = Math.round(Number(state.outRsH));
+        if (!orw || !orh || orw < 1 || orh < 1) return { valid: false, err: I18N[state.lang].errInvalid };
+        if (state.outRsLock) {
+          var off = Math.min(orw / stW, orh / stH);
+          fw = Math.max(1, Math.round(stW * off)); fh = Math.max(1, Math.round(stH * off));
+        } else { fw = orw; fh = orh; }
+      }
+      if (fw > 16384 || fh > 16384) return { valid: false, err: I18N[state.lang].errMax };
+    }
+    return { valid: true, sw: sw, sh: sh, dw: dw, dh: dh, sx: sx, sy: sy, ox: ox, oy: oy, stW: stW, stH: stH, ow: fw, oh: fh, resized: (fw !== stW || fh !== stH), dx: dx, dy: dy };
+  }
+  function detectBounds(img) {
+    var sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+    var f = Math.min(1, 1024 / Math.max(sw, sh));
+    var cw = Math.max(1, Math.round(sw * f)), ch = Math.max(1, Math.round(sh * f));
+    var c = document.createElement("canvas"); c.width = cw; c.height = ch;
+    var g = c.getContext("2d"); g.drawImage(img, 0, 0, cw, ch);
+    var d = g.getImageData(0, 0, cw, ch).data;
+    var minX = cw, minY = ch, maxX = -1, maxY = -1;
+    for (var y = 0; y < ch; y++) {
+      for (var x = 0; x < cw; x++) {
+        if (d[(y * cw + x) * 4 + 3] > 8) {
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < minX || maxY < minY) return null;
+    return { minX: Math.floor((minX / cw) * sw), minY: Math.floor((minY / ch) * sh), maxX: Math.min(sw, Math.ceil(((maxX + 1) / cw) * sw)), maxY: Math.min(sh, Math.ceil(((maxY + 1) / ch) * sh)) };
+  }
+  function computeFitPct(sw, sh, ow, oh, anchor, bounds) {
+    var ratio = 0.96;
+    if (!bounds) return Math.max(1, Math.min(1000, Math.floor(Math.min(ow / sw, oh / sh) * ratio * 100 + 1e-9)));
+    var af = ANCHORS.find(function(a) { return a[0] === anchor; }) || ANCHORS[4];
+    var mx = ow * (1 - ratio) / 2, my = oh * (1 - ratio) / 2, ms = Infinity;
+    var cl = bounds.minX - sw * af[1], al = ow * af[1] - mx; if (cl < 0 && al > 0) ms = Math.min(ms, al / -cl);
+    var cr = bounds.maxX - sw * af[1], ar = ow * (1 - af[1]) - mx; if (cr > 0 && ar > 0) ms = Math.min(ms, ar / cr);
+    var ct = bounds.minY - sh * af[2], at = oh * af[2] - my; if (ct < 0 && at > 0) ms = Math.min(ms, at / -ct);
+    var cb = bounds.maxY - sh * af[2], ab = oh * (1 - af[2]) - my; if (cb > 0 && ab > 0) ms = Math.min(ms, ab / cb);
+    if (!isFinite(ms) || ms <= 0) return Math.max(1, Math.min(1000, Math.floor(Math.min(ow / sw, oh / sh) * ratio * 100 + 1e-9)));
+    return Math.max(1, Math.min(1000, Math.floor(ms * 100 + 1e-9)));
+  }
+  function syncScaleUI() {
+    var t = I18N[state.lang], b = $("scaleLockBtn");
+    b.setAttribute("aria-pressed", String(state.scaleLocked));
+    b.textContent = state.scaleLocked ? t.scaleLock : t.scaleUnlock;
+    b.style.borderColor = state.scaleLocked ? "var(--accent)" : "var(--line)";
+    b.style.background = state.scaleLocked ? "var(--accent-soft)" : "var(--surface)";
+    b.style.color = state.scaleLocked ? "var(--accent)" : "var(--secondary)";
+    $("scaleLockedRow").classList.toggle("hidden", !state.scaleLocked);
+    $("scaleUnlockedRow").classList.toggle("hidden", state.scaleLocked);
+    $("scaleRange").value = Math.max(10, Math.min(300, Math.round(Number(state.scaleX) || 100)));
+    $("scalePct").value = state.scaleX;
+    $("scaleWPct").value = state.scaleX;
+    $("scaleHPct").value = state.scaleLocked ? state.scaleX : state.scaleY;
+    $("offsetX").value = Math.round(Number(state.offsetX) || 0);
+    $("offsetY").value = Math.round(Number(state.offsetY) || 0);
+    $("offsetResetBtn").classList.toggle("hidden", (Number(state.offsetX) || 0) === 0 && (Number(state.offsetY) || 0) === 0);
+    $("fitContentBtn").disabled = state.items.length === 0;
   }
 
   function outMimeFor(item) {
@@ -566,16 +814,43 @@ export function buildStandaloneHtml(): string {
       $("previewMeta").textContent = item.name + " · " + item.w + " × " + item.h + " px · " + fmtBytes(item.size);
     } else {
       canvas.width = tr.ow; canvas.height = tr.oh;
-      if (state.bgType === "solid") {
-        ctx.fillStyle = state.bgColor; ctx.fillRect(0, 0, tr.ow, tr.oh);
-      } else {
+      if (tr.resized) {
+        var scv = document.createElement("canvas"); scv.width = tr.stW; scv.height = tr.stH;
+        var scx = scv.getContext("2d");
+        if (state.bgType === "solid") { scx.fillStyle = state.bgColor; scx.fillRect(0, 0, tr.stW, tr.stH); }
+        else { scx.clearRect(0, 0, tr.stW, tr.stH); }
+        if (tr.dw === item.w && tr.dh === item.h) { scx.drawImage(img, tr.dx, tr.dy); }
+        else { scx.imageSmoothingEnabled = true; scx.imageSmoothingQuality = "high"; scx.drawImage(img, tr.dx, tr.dy, tr.dw, tr.dh); }
         ctx.clearRect(0, 0, tr.ow, tr.oh);
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(scv, 0, 0, tr.ow, tr.oh);
+      } else {
+        if (state.bgType === "solid") {
+          ctx.fillStyle = state.bgColor; ctx.fillRect(0, 0, tr.ow, tr.oh);
+        } else {
+          ctx.clearRect(0, 0, tr.ow, tr.oh);
+        }
+        if (tr.dw === item.w && tr.dh === item.h) {
+          ctx.drawImage(img, tr.dx, tr.dy);
+        } else {
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, tr.dx, tr.dy, tr.dw, tr.dh);
+        }
       }
-      ctx.drawImage(img, tr.dx, tr.dy);
       var dw = tr.ow - item.w, dh = tr.oh - item.h;
       var delta = (dw >= 0 ? "+" : "") + dw + "w / " + (dh >= 0 ? "+" : "") + dh + "h";
-      $("previewMeta").textContent = item.name + " · " + item.w + "×" + item.h + " → " + tr.ow + "×" + tr.oh + " px (" + delta + ")";
+      var stMeta = tr.resized ? (tr.stW + "×" + tr.stH + " → ") : "";
+      var scMeta = (tr.sx !== 100 || tr.sy !== 100) ? " · " + (tr.sx === tr.sy ? tr.sx + "%" : tr.sx + "%×" + tr.sy + "%") : "";
+      var oxMeta = (tr.ox !== 0 || tr.oy !== 0) ? " · " + (tr.ox >= 0 ? "+" : "") + tr.ox + "x / " + (tr.oy >= 0 ? "+" : "") + tr.oy + "y" : "";
+      $("previewMeta").textContent = item.name + " · " + item.w + "×" + item.h + " → " + stMeta + tr.ow + "×" + tr.oh + " px (" + delta + ")" + scMeta + oxMeta;
+      var ro = $("outRsReadout");
+      if (state.mode !== "resize" && state.outRsOn && tr.valid) {
+        ro.classList.remove("hidden");
+        ro.textContent = tr.stW + " × " + tr.stH + " px → " + tr.ow + " × " + tr.oh + " px";
+      } else { ro.classList.add("hidden"); }
     }
+    $("previewCanvas").style.cursor = (state.view === "after" && tr.valid) ? "grab" : "default";
+    $("fitContentBtn").disabled = state.items.length === 0;
     $("processBtn").disabled = state.isProcessing || state.items.length === 0 || !tr.valid;
   }
 
@@ -629,6 +904,7 @@ export function buildStandaloneHtml(): string {
       tbody.appendChild(tr);
     });
     $("postActions").classList.toggle("hidden", doneCount === 0);
+    $("fitContentBtn").disabled = !hasItems;
     $("processBtn").disabled = state.isProcessing || !hasItems;
   }
 
@@ -670,9 +946,26 @@ export function buildStandaloneHtml(): string {
         var im = await loadImg(item.url);
         var cv = document.createElement("canvas"); cv.width = tr.ow; cv.height = tr.oh;
         var cx = cv.getContext("2d");
-        if (state.bgType === "solid") { cx.fillStyle = state.bgColor; cx.fillRect(0, 0, tr.ow, tr.oh); }
-        else { cx.clearRect(0, 0, tr.ow, tr.oh); }
-        cx.drawImage(im, tr.dx, tr.dy);
+        if (tr.resized) {
+          var psc = document.createElement("canvas"); psc.width = tr.stW; psc.height = tr.stH;
+          var psx = psc.getContext("2d");
+          if (state.bgType === "solid") { psx.fillStyle = state.bgColor; psx.fillRect(0, 0, tr.stW, tr.stH); }
+          else { psx.clearRect(0, 0, tr.stW, tr.stH); }
+          if (tr.dw === item.w && tr.dh === item.h) { psx.drawImage(im, tr.dx, tr.dy); }
+          else { psx.imageSmoothingEnabled = true; psx.imageSmoothingQuality = "high"; psx.drawImage(im, tr.dx, tr.dy, tr.dw, tr.dh); }
+          cx.clearRect(0, 0, tr.ow, tr.oh);
+          cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+          cx.drawImage(psc, 0, 0, tr.ow, tr.oh);
+        } else {
+          if (state.bgType === "solid") { cx.fillStyle = state.bgColor; cx.fillRect(0, 0, tr.ow, tr.oh); }
+          else { cx.clearRect(0, 0, tr.ow, tr.oh); }
+          if (tr.dw === item.w && tr.dh === item.h) {
+            cx.drawImage(im, tr.dx, tr.dy);
+          } else {
+            cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+            cx.drawImage(im, tr.dx, tr.dy, tr.dw, tr.dh);
+          }
+        }
         var mime = outMimeFor(item);
         var blob = await new Promise(function(res, rej) { cv.toBlob(function(b) { b ? res(b) : rej(new Error("encode")); }, mime, mime === "image/webp" ? state.quality : undefined); });
         item.outBlob = blob; item.outName = outNameFor(item); item.status = "done";
@@ -750,14 +1043,91 @@ export function buildStandaloneHtml(): string {
     $("modeFixed").classList.toggle("active", mode === "fixed");
     $("modeRel").classList.toggle("active", mode === "relative");
     $("modeRatio").classList.toggle("active", mode === "ratio");
+    $("modeResize").classList.toggle("active", mode === "resize");
     $("fixedPane").classList.toggle("hidden", mode !== "fixed");
     $("relPane").classList.toggle("hidden", mode !== "relative");
     $("ratioPane").classList.toggle("hidden", mode !== "ratio");
+    $("resizePane").classList.toggle("hidden", mode !== "resize");
+    $("outputResizeWrap").classList.toggle("hidden", mode === "resize");
     renderQueue(); renderPreview();
   }
   $("modeFixed").onclick = function() { switchMode("fixed"); };
   $("modeRel").onclick = function() { switchMode("relative"); };
   $("modeRatio").onclick = function() { switchMode("ratio"); };
+  $("modeResize").onclick = function() { switchMode("resize"); };
+  $("rsUnitPct").onclick = function() {
+    state.rsUnit = "percent"; $("rsUnitPct").classList.add("active"); $("rsUnitPx").classList.remove("active");
+    $("rsPctRow").classList.remove("hidden"); $("rsPxRow").classList.add("hidden"); renderQueue(); renderPreview();
+  };
+  $("rsUnitPx").onclick = function() {
+    state.rsUnit = "pixels"; $("rsUnitPx").classList.add("active"); $("rsUnitPct").classList.remove("active");
+    $("rsPxRow").classList.remove("hidden"); $("rsPctRow").classList.add("hidden");
+    var it = state.items.find(function(x) { return x.id === state.selectedId; });
+    if (it && state.rsLock) { state.rsW = it.w; state.rsH = it.h; $("rsW").value = it.w; $("rsH").value = it.h; }
+    renderQueue(); renderPreview();
+  };
+  $("rsPctRange").oninput = function(e) { state.rsPct = Number(e.target.value); $("rsPctInput").value = state.rsPct; renderQueue(); renderPreview(); };
+  $("rsPctInput").oninput = function(e) { state.rsPct = e.target.value === "" ? 0 : Number(e.target.value); $("rsPctRange").value = Math.max(10, Math.min(300, Math.round(Number(state.rsPct) || 100))); renderQueue(); renderPreview(); };
+  document.querySelectorAll("#rsPctPresets button[data-rp]").forEach(function(btn) {
+    btn.onclick = function() { state.rsPct = Number(btn.dataset.rp); $("rsPctInput").value = state.rsPct; $("rsPctRange").value = Math.max(10, Math.min(300, state.rsPct)); renderQueue(); renderPreview(); };
+  });
+  $("rsLock").onchange = function(e) { state.rsLock = e.target.checked; renderQueue(); renderPreview(); };
+  $("rsW").oninput = function(e) {
+    var v = Number(e.target.value), it = state.items.find(function(x) { return x.id === state.selectedId; });
+    state.rsW = v;
+    if (state.rsLock && it && v > 0) { state.rsH = Math.max(1, Math.round(v * (it.h / it.w))); $("rsH").value = state.rsH; }
+    renderQueue(); renderPreview();
+  };
+  $("rsH").oninput = function(e) {
+    var v = Number(e.target.value), it = state.items.find(function(x) { return x.id === state.selectedId; });
+    state.rsH = v;
+    if (state.rsLock && it && v > 0) { state.rsW = Math.max(1, Math.round(v * (it.w / it.h))); $("rsW").value = state.rsW; }
+    renderQueue(); renderPreview();
+  };
+  $("outRsEnabled").onchange = function(e) {
+    state.outRsOn = e.target.checked;
+    $("outRsBody").classList.toggle("hidden", !state.outRsOn);
+    if (state.outRsOn && state.outRsUnit === "pixels") {
+      var it0 = state.items.find(function(x) { return x.id === state.selectedId; });
+      if (it0) { var tr0 = computeTransform(it0.w, it0.h); if (tr0.valid && tr0.stW > 0) { state.outRsW = tr0.stW; state.outRsH = tr0.stH; $("outRsW").value = tr0.stW; $("outRsH").value = tr0.stH; } }
+    }
+    renderQueue(); renderPreview();
+  };
+  $("outRsUnitPct").onclick = function() {
+    state.outRsUnit = "percent"; $("outRsUnitPct").classList.add("active"); $("outRsUnitPx").classList.remove("active");
+    $("outRsPctRow").classList.remove("hidden"); $("outRsPxRow").classList.add("hidden"); renderQueue(); renderPreview();
+  };
+  $("outRsUnitPx").onclick = function() {
+    state.outRsUnit = "pixels"; $("outRsUnitPx").classList.add("active"); $("outRsUnitPct").classList.remove("active");
+    $("outRsPxRow").classList.remove("hidden"); $("outRsPctRow").classList.add("hidden");
+    var it1 = state.items.find(function(x) { return x.id === state.selectedId; });
+    if (it1 && state.outRsLock) { var tr1 = computeTransform(it1.w, it1.h); if (tr1.stW > 0) { state.outRsW = tr1.stW; state.outRsH = tr1.stH; $("outRsW").value = tr1.stW; $("outRsH").value = tr1.stH; } }
+    renderQueue(); renderPreview();
+  };
+  $("outRsPctRange").oninput = function(e) { state.outRsPct = Number(e.target.value); $("outRsPctInput").value = state.outRsPct; renderQueue(); renderPreview(); };
+  $("outRsPctInput").oninput = function(e) { state.outRsPct = e.target.value === "" ? 0 : Number(e.target.value); $("outRsPctRange").value = Math.max(10, Math.min(300, Math.round(Number(state.outRsPct) || 100))); renderQueue(); renderPreview(); };
+  document.querySelectorAll("#outRsPctPresets button[data-orp]").forEach(function(btn) {
+    btn.onclick = function() { state.outRsPct = Number(btn.dataset.orp); $("outRsPctInput").value = state.outRsPct; $("outRsPctRange").value = Math.max(10, Math.min(300, state.outRsPct)); renderQueue(); renderPreview(); };
+  });
+  $("outRsLock").onchange = function(e) { state.outRsLock = e.target.checked; renderQueue(); renderPreview(); };
+  $("outRsW").oninput = function(e) {
+    var v = Number(e.target.value), it2 = state.items.find(function(x) { return x.id === state.selectedId; });
+    state.outRsW = v;
+    if (state.outRsLock && it2 && v > 0) {
+      var tr2 = computeTransform(it2.w, it2.h);
+      if (tr2.stW > 0 && tr2.stH > 0) { state.outRsH = Math.max(1, Math.round(v * (tr2.stH / tr2.stW))); $("outRsH").value = state.outRsH; }
+    }
+    renderQueue(); renderPreview();
+  };
+  $("outRsH").oninput = function(e) {
+    var v = Number(e.target.value), it3 = state.items.find(function(x) { return x.id === state.selectedId; });
+    state.outRsH = v;
+    if (state.outRsLock && it3 && v > 0) {
+      var tr3 = computeTransform(it3.w, it3.h);
+      if (tr3.stW > 0 && tr3.stH > 0) { state.outRsW = Math.max(1, Math.round(v * (tr3.stW / tr3.stH))); $("outRsW").value = state.outRsW; }
+    }
+    renderQueue(); renderPreview();
+  };
   $("targetW").oninput = function(e) { state.targetW = e.target.value; renderQueue(); renderPreview(); };
   $("targetH").oninput = function(e) { state.targetH = e.target.value; renderQueue(); renderPreview(); };
   document.querySelectorAll(".presets button[data-w]").forEach(function(btn) {
@@ -779,6 +1149,94 @@ export function buildStandaloneHtml(): string {
       renderQueue(); renderPreview();
     };
   });
+  $("scaleLockBtn").onclick = function() {
+    state.scaleLocked = !state.scaleLocked;
+    if (state.scaleLocked) state.scaleY = state.scaleX;
+    syncScaleUI(); renderQueue(); renderPreview();
+  };
+  $("scaleRange").oninput = function(e) {
+    state.scaleX = state.scaleY = Number(e.target.value);
+    syncScaleUI(); renderQueue(); renderPreview();
+  };
+  $("scalePct").oninput = function(e) {
+    state.scaleX = state.scaleY = e.target.value === "" ? 0 : Number(e.target.value);
+    $("scaleRange").value = Math.max(10, Math.min(300, Math.round(Number(state.scaleX) || 100)));
+    $("scaleWPct").value = state.scaleX; $("scaleHPct").value = state.scaleX;
+    renderQueue(); renderPreview();
+  };
+  $("scaleWPct").oninput = function(e) {
+    state.scaleX = e.target.value === "" ? 0 : Number(e.target.value);
+    renderQueue(); renderPreview();
+  };
+  $("scaleHPct").oninput = function(e) {
+    state.scaleY = e.target.value === "" ? 0 : Number(e.target.value);
+    renderQueue(); renderPreview();
+  };
+  document.querySelectorAll("#scalePresets button[data-sc]").forEach(function(btn) {
+    btn.onclick = function() {
+      state.scaleX = state.scaleY = Number(btn.dataset.sc);
+      syncScaleUI(); renderQueue(); renderPreview();
+    };
+  });
+  $("fitContentBtn").onclick = async function() {
+    var item = state.items.find(function(x) { return x.id === state.selectedId; });
+    if (!item) return;
+    var tr = computeTransform(item.w, item.h);
+    if (!tr.valid || tr.ow < 1 || tr.oh < 1) return;
+    var im = await loadImg(item.url);
+    var rawBounds = detectBounds(im);
+    var refW = state.mode === "resize" ? tr.stW : item.w;
+    var refH = state.mode === "resize" ? tr.stH : item.h;
+    var bounds = (rawBounds && state.mode === "resize") ? {
+      minX: Math.floor((rawBounds.minX / item.w) * tr.stW),
+      minY: Math.floor((rawBounds.minY / item.h) * tr.stH),
+      maxX: Math.ceil((rawBounds.maxX / item.w) * tr.stW),
+      maxY: Math.ceil((rawBounds.maxY / item.h) * tr.stH)
+    } : rawBounds;
+    var pct = computeFitPct(refW, refH, tr.stW, tr.stH, state.anchor, bounds);
+    state.scaleLocked = true; state.scaleX = state.scaleY = pct;
+    state.offsetX = 0; state.offsetY = 0;
+    syncScaleUI(); renderQueue(); renderPreview();
+  };
+  $("offsetX").oninput = function(e) {
+    state.offsetX = (e.target.value === "" || e.target.value === "-") ? 0 : Math.round(Number(e.target.value) || 0);
+    $("offsetResetBtn").classList.toggle("hidden", state.offsetX === 0 && state.offsetY === 0);
+    renderQueue(); renderPreview();
+  };
+  $("offsetY").oninput = function(e) {
+    state.offsetY = (e.target.value === "" || e.target.value === "-") ? 0 : Math.round(Number(e.target.value) || 0);
+    $("offsetResetBtn").classList.toggle("hidden", state.offsetX === 0 && state.offsetY === 0);
+    renderQueue(); renderPreview();
+  };
+  $("offsetResetBtn").onclick = function() {
+    state.offsetX = 0; state.offsetY = 0;
+    syncScaleUI(); renderQueue(); renderPreview();
+  };
+  var pDrag = null;
+  $("previewCanvas").addEventListener("pointerdown", function(e) {
+    if (state.view !== "after" || !state.selectedId || e.button !== 0) return;
+    var cv = $("previewCanvas"), r = cv.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var curIt = state.items.find(function(x) { return x.id === state.selectedId; });
+    var curTr = curIt ? computeTransform(curIt.w, curIt.h) : null;
+    var bw = (curTr && curTr.resized) ? curTr.stW : cv.width;
+    var bh = (curTr && curTr.resized) ? curTr.stH : cv.height;
+    cv.setPointerCapture(e.pointerId);
+    pDrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: Number(state.offsetX) || 0, oy: Number(state.offsetY) || 0, rx: bw / r.width, ry: bh / r.height };
+    cv.style.cursor = "grabbing";
+  });
+  $("previewCanvas").addEventListener("pointermove", function(e) {
+    if (!pDrag || pDrag.id !== e.pointerId) return;
+    state.offsetX = Math.round(pDrag.ox + (e.clientX - pDrag.sx) * pDrag.rx);
+    state.offsetY = Math.round(pDrag.oy + (e.clientY - pDrag.sy) * pDrag.ry);
+    syncScaleUI(); renderPreview();
+  });
+  function endPDrag(e) {
+    if (!pDrag || pDrag.id !== e.pointerId) return;
+    pDrag = null; $("previewCanvas").style.cursor = state.view === "after" ? "grab" : "default";
+  }
+  $("previewCanvas").addEventListener("pointerup", endPDrag);
+  $("previewCanvas").addEventListener("pointercancel", endPDrag);
   ["mTop", "mRight", "mBottom", "mLeft"].forEach(function(id) {
     $(id).oninput = function(e) {
       var val = Number(e.target.value) || 0;
@@ -853,6 +1311,74 @@ export function buildStandaloneHtml(): string {
     if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
   });
 
+  var PRESET_KEYS = ["mode","targetW","targetH","anchor","top","right","bottom","left","linked","ratioW","ratioH","ratioFit","ratioAdj","rsUnit","rsPct","rsW","rsH","rsLock","outRsOn","outRsUnit","outRsPct","outRsW","outRsH","outRsLock","scaleX","scaleY","scaleLocked","offsetX","offsetY","bgType","bgColor","format","quality","suffix","dlMode"];
+  var userPresets = [];
+  try { var rawP = JSON.parse(localStorage.getItem("cf_presets") || "[]"); if (Array.isArray(rawP)) userPresets = rawP; } catch (e) {}
+  function savePresetsStore() { try { localStorage.setItem("cf_presets", JSON.stringify(userPresets)); } catch (e) {} }
+  function snapshotSettings() { var s = {}; PRESET_KEYS.forEach(function(k) { s[k] = state[k]; }); return s; }
+  function presetSummary(s) {
+    var parts = [];
+    if (s.mode === "fixed") parts.push(s.targetW + "×" + s.targetH);
+    else if (s.mode === "ratio") parts.push(s.ratioW + ":" + s.ratioH + (Number(s.ratioAdj) ? (Number(s.ratioAdj) > 0 ? " +" : " ") + s.ratioAdj : ""));
+    else if (s.mode === "relative") parts.push("Margin " + s.top + "/" + s.right + "/" + s.bottom + "/" + s.left);
+    else parts.push(s.rsUnit === "percent" ? ("Resize " + s.rsPct + "%") : ("Resize " + s.rsW + "×" + s.rsH));
+    if (s.mode !== "resize" && s.outRsOn) parts.push("→ " + (s.outRsUnit === "percent" ? s.outRsPct + "%" : s.outRsW + "×" + s.outRsH));
+    return parts.join(" · ");
+  }
+  function applyPresetSettings(s) {
+    PRESET_KEYS.forEach(function(k) { if (s[k] !== undefined) state[k] = s[k]; });
+    $("targetW").value = state.targetW; $("targetH").value = state.targetH;
+    $("mTop").value = state.top; $("mRight").value = state.right; $("mBottom").value = state.bottom; $("mLeft").value = state.left; $("linkSides").checked = !!state.linked;
+    $("ratioW").value = state.ratioW; $("ratioH").value = state.ratioH; $("ratioAdj").value = state.ratioAdj;
+    $("fitExpand").classList.toggle("active", state.ratioFit !== "crop"); $("fitCrop").classList.toggle("active", state.ratioFit === "crop");
+    $("rsUnitPct").classList.toggle("active", state.rsUnit !== "pixels"); $("rsUnitPx").classList.toggle("active", state.rsUnit === "pixels");
+    $("rsPctRow").classList.toggle("hidden", state.rsUnit === "pixels"); $("rsPxRow").classList.toggle("hidden", state.rsUnit !== "pixels");
+    $("rsPctRange").value = Math.max(10, Math.min(300, Math.round(Number(state.rsPct) || 100))); $("rsPctInput").value = state.rsPct;
+    $("rsW").value = state.rsW; $("rsH").value = state.rsH; $("rsLock").checked = !!state.rsLock;
+    $("outRsEnabled").checked = !!state.outRsOn; $("outRsBody").classList.toggle("hidden", !state.outRsOn);
+    $("outRsUnitPct").classList.toggle("active", state.outRsUnit !== "pixels"); $("outRsUnitPx").classList.toggle("active", state.outRsUnit === "pixels");
+    $("outRsPctRow").classList.toggle("hidden", state.outRsUnit === "pixels"); $("outRsPxRow").classList.toggle("hidden", state.outRsUnit !== "pixels");
+    $("outRsPctRange").value = Math.max(10, Math.min(300, Math.round(Number(state.outRsPct) || 100))); $("outRsPctInput").value = state.outRsPct;
+    $("outRsW").value = state.outRsW; $("outRsH").value = state.outRsH; $("outRsLock").checked = !!state.outRsLock;
+    $("bgTrans").classList.toggle("active", state.bgType !== "solid"); $("bgSolid").classList.toggle("active", state.bgType === "solid");
+    $("colorRow").classList.toggle("hidden", state.bgType !== "solid"); $("bgColor").value = state.bgColor; $("bgHex").value = state.bgColor;
+    $("formatSel").value = state.format; $("qualityRow").classList.toggle("hidden", state.format === "png");
+    $("qualityRange").value = Math.round((Number(state.quality) || 0.92) * 100); $("qualityVal").textContent = $("qualityRange").value + "%";
+    $("suffixInput").value = state.suffix || "";
+    document.querySelectorAll("[data-dl]").forEach(function(b) { b.classList.toggle("active", b.dataset.dl === state.dlMode); });
+    $("processBtn").textContent = state.dlMode === "manual" ? I18N[state.lang].processOnly : I18N[state.lang].processDl;
+    syncAnchorButtons(); syncScaleUI(); switchMode(state.mode);
+  }
+  function renderUserPresets() {
+    var list = $("userPresetsList"); list.textContent = "";
+    $("noPresetsHint").classList.toggle("hidden", userPresets.length > 0);
+    userPresets.forEach(function(p) {
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--canvas)";
+      var btn = document.createElement("button"); btn.type = "button";
+      btn.style.cssText = "flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:0;cursor:pointer;color:var(--ink)";
+      var nm = document.createElement("div"); nm.textContent = p.name; nm.style.cssText = "font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      var sm = document.createElement("div"); sm.className = "mono"; sm.textContent = presetSummary(p.settings || {}); sm.style.cssText = "font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      btn.appendChild(nm); btn.appendChild(sm);
+      btn.onclick = function() { applyPresetSettings(p.settings || {}); showToast(I18N[state.lang].presetApplied + " (" + p.name + ")"); };
+      var rm = document.createElement("button"); rm.type = "button"; rm.className = "btn btn-danger"; rm.textContent = "×"; rm.style.cssText = "padding:2px 6px;font-size:12px";
+      rm.onclick = function(ev) { ev.stopPropagation(); userPresets = userPresets.filter(function(x) { return x.id !== p.id; }); savePresetsStore(); renderUserPresets(); showToast(I18N[state.lang].presetDeleted); };
+      row.appendChild(btn); row.appendChild(rm); list.appendChild(row);
+    });
+  }
+  $("openPresetBtn").onclick = function() { $("presetForm").classList.toggle("hidden"); if (!$("presetForm").classList.contains("hidden")) $("presetNameInput").focus(); };
+  $("presetForm").onsubmit = function(e) {
+    e.preventDefault();
+    var name = ($("presetNameInput").value || "").trim().slice(0, 60);
+    if (!name) return;
+    var low = name.toLowerCase(), idx = userPresets.findIndex(function(x) { return x.name.toLowerCase() === low; });
+    var snap = snapshotSettings();
+    if (idx >= 0) { userPresets[idx].name = name; userPresets[idx].settings = snap; showToast(I18N[state.lang].presetUpdated); }
+    else { userPresets.unshift({ id: "p-" + Date.now(), name: name, settings: snap }); showToast(I18N[state.lang].presetSaved); }
+    savePresetsStore(); $("presetNameInput").value = ""; $("presetForm").classList.add("hidden"); renderUserPresets();
+  };
+
+  renderUserPresets();
   applyTheme();
   applyLang();
 })();

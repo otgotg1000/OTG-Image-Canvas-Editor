@@ -8,14 +8,23 @@ import { useOnlineStatus } from './hooks/useOnlineStatus';
 import {
   DEFAULT_SETTINGS,
   computeCanvasTransform,
+  computeFitScalePercent,
 } from './lib/canvasMath';
 import { TRANSLATIONS } from './lib/i18n';
 import {
   createBatchItemFromFile,
+  detectOpaqueBounds,
   generateSampleFiles,
   processBatchItem,
   triggerDownload,
 } from './lib/imageProcessor';
+import {
+  cloneSettings,
+  deleteUserPreset,
+  parseUserPresets,
+  sanitizeSettings,
+  upsertUserPreset,
+} from './lib/presets';
 import { buildStandaloneHtml } from './lib/standaloneHtml';
 import { buildZipBlobFromFiles } from './lib/zipBuilder';
 import type {
@@ -27,6 +36,7 @@ import type {
   PreviewBackdrop,
   QueueFilter,
   ThemeMode,
+  UserPreset,
   ZoomMode,
 } from './types';
 
@@ -34,6 +44,7 @@ const STORAGE_KEYS = {
   lang: 'canvasframe_lang',
   theme: 'canvasframe_theme',
   settings: 'canvasframe_settings',
+  presets: 'canvasframe_presets',
 };
 
 function readInitialTheme(): ThemeMode {
@@ -60,31 +71,20 @@ function readInitialSettings(): CanvasSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.settings);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<CanvasSettings>;
-      return {
-        ...DEFAULT_SETTINGS,
-        ...parsed,
-        margins: {
-          ...DEFAULT_SETTINGS.margins,
-          ...(parsed.margins ?? {}),
-        },
-        ratioWidth:
-          typeof parsed.ratioWidth === 'number' && parsed.ratioWidth > 0
-            ? parsed.ratioWidth
-            : DEFAULT_SETTINGS.ratioWidth,
-        ratioHeight:
-          typeof parsed.ratioHeight === 'number' && parsed.ratioHeight > 0
-            ? parsed.ratioHeight
-            : DEFAULT_SETTINGS.ratioHeight,
-        ratioFit: parsed.ratioFit === 'crop' ? 'crop' : 'expand',
-        ratioAdjust: typeof parsed.ratioAdjust === 'number' ? parsed.ratioAdjust : 0,
-        fixedAspectLocked: Boolean(parsed.fixedAspectLocked),
-      };
+      return sanitizeSettings(JSON.parse(raw));
     }
   } catch {
     // ignore storage errors
   }
   return DEFAULT_SETTINGS;
+}
+
+function readInitialPresets(): UserPreset[] {
+  try {
+    return parseUserPresets(localStorage.getItem(STORAGE_KEYS.presets));
+  } catch {
+    return [];
+  }
 }
 
 export default function App() {
@@ -93,6 +93,7 @@ export default function App() {
   const [lang, setLang] = useState<Language>(readInitialLang);
   const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
   const [settings, setSettings] = useState<CanvasSettings>(readInitialSettings);
+  const [userPresets, setUserPresets] = useState<UserPreset[]>(readInitialPresets);
 
   const [items, setItems] = useState<BatchItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -169,6 +170,41 @@ export default function App() {
       // ignore
     }
   }, [settings]);
+
+  // Persist user-saved custom presets
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.presets, JSON.stringify(userPresets));
+    } catch {
+      // ignore
+    }
+  }, [userPresets]);
+
+  const handleSavePreset = useCallback(
+    (name: string) => {
+      const result = upsertUserPreset(userPresets, name, settings);
+      if (!result) return;
+      setUserPresets(result.presets);
+      notify(result.updated ? t.presetUpdatedToast : t.presetSavedToast);
+    },
+    [userPresets, settings, notify, t.presetSavedToast, t.presetUpdatedToast]
+  );
+
+  const handleApplyPreset = useCallback(
+    (preset: UserPreset) => {
+      setSettings(cloneSettings(preset.settings));
+      notify(`${t.presetAppliedToast} (${preset.name})`);
+    },
+    [notify, t.presetAppliedToast]
+  );
+
+  const handleDeletePreset = useCallback(
+    (id: string) => {
+      setUserPresets((prev) => deleteUserPreset(prev, id));
+      notify(t.presetDeletedToast);
+    },
+    [notify, t.presetDeletedToast]
+  );
 
   // Cleanup object URLs on unmount
   useEffect(() => {
@@ -308,6 +344,49 @@ export default function App() {
     if (!item.outputBlob || !item.outputName) return;
     triggerDownload(item.outputBlob, item.outputName);
   };
+
+  const handleFitContent = useCallback(async () => {
+    if (!activeItem) return;
+    const tr = computeCanvasTransform(activeItem.width, activeItem.height, settings);
+    if (tr.stageWidth < 1 || tr.stageHeight < 1) return;
+    const rawBounds = await detectOpaqueBounds(activeItem.previewUrl);
+    const refW = settings.mode === 'resize' ? tr.stageWidth : activeItem.width;
+    const refH = settings.mode === 'resize' ? tr.stageHeight : activeItem.height;
+    const bounds =
+      rawBounds && settings.mode === 'resize'
+        ? {
+            minX: Math.floor((rawBounds.minX / activeItem.width) * tr.stageWidth),
+            minY: Math.floor((rawBounds.minY / activeItem.height) * tr.stageHeight),
+            maxX: Math.ceil((rawBounds.maxX / activeItem.width) * tr.stageWidth),
+            maxY: Math.ceil((rawBounds.maxY / activeItem.height) * tr.stageHeight),
+          }
+        : rawBounds;
+    const fitPct = computeFitScalePercent(
+      refW,
+      refH,
+      tr.stageWidth,
+      tr.stageHeight,
+      settings.anchor,
+      bounds,
+      0.96
+    );
+    setSettings((prev) => ({
+      ...prev,
+      contentScaleLocked: true,
+      contentScaleX: fitPct,
+      contentScaleY: fitPct,
+      contentOffsetX: 0,
+      contentOffsetY: 0,
+    }));
+  }, [activeItem, settings]);
+
+  const handleOffsetChange = useCallback((offsetX: number, offsetY: number) => {
+    setSettings((prev) =>
+      prev.contentOffsetX === offsetX && prev.contentOffsetY === offsetY
+        ? prev
+        : { ...prev, contentOffsetX: offsetX, contentOffsetY: offsetY }
+    );
+  }, []);
 
   const handleDownloadZip = useCallback(async () => {
     const ready = itemsRef.current
@@ -474,7 +553,13 @@ export default function App() {
         <ControlsPanel
           settings={settings}
           onChange={setSettings}
+          userPresets={userPresets}
+          onSavePreset={handleSavePreset}
+          onApplyPreset={handleApplyPreset}
+          onDeletePreset={handleDeletePreset}
           activeTransform={activeTransform}
+          activeItemWidth={activeItem?.width ?? null}
+          activeItemHeight={activeItem?.height ?? null}
           hasItems={items.length > 0}
           hasDoneItems={hasDoneItems}
           isProcessing={progress.isProcessing}
@@ -488,6 +573,9 @@ export default function App() {
             void handleDownloadZip();
           }}
           onDownloadEach={handleDownloadEach}
+          onFitContent={() => {
+            void handleFitContent();
+          }}
           t={t}
         />
 
@@ -552,6 +640,7 @@ export default function App() {
                   onZoomChange={setZoom}
                   showGuides={showGuides}
                   onToggleGuides={() => setShowGuides((v) => !v)}
+                  onOffsetChange={handleOffsetChange}
                   t={t}
                 />
               )}

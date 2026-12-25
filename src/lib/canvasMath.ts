@@ -2,12 +2,24 @@ import type {
   AnchorPosition,
   CanvasSettings,
   CanvasTransform,
+  OpaqueBounds,
   OutputFormat,
   RatioPreset,
   SizePreset,
 } from '../types';
 
 export const MAX_CANVAS_SIDE = 16384;
+export const MIN_CONTENT_SCALE = 1;
+export const MAX_CONTENT_SCALE = 1000;
+export const SCALE_PRESETS = [50, 75, 100, 125, 150, 200] as const;
+export const RESIZE_PERCENT_PRESETS = [25, 50, 75, 100, 150, 200] as const;
+export const RESIZE_PIXEL_PRESETS: SizePreset[] = [
+  { id: 'rs-512', label: '512 × 512', width: 512, height: 512 },
+  { id: 'rs-800', label: '800 × 600', width: 800, height: 600 },
+  { id: 'rs-1080', label: '1080 × 1080', width: 1080, height: 1080 },
+  { id: 'rs-1280', label: '1280 × 720', width: 1280, height: 720 },
+  { id: 'rs-1920', label: '1920 × 1080', width: 1920, height: 1080 },
+];
 
 export const DEFAULT_PRESETS: SizePreset[] = [
   { id: 'sq-512', label: '512 × 512', width: 512, height: 512 },
@@ -51,6 +63,22 @@ export const DEFAULT_SETTINGS: CanvasSettings = {
   ratioFit: 'expand',
   ratioAdjust: 0,
   fixedAspectLocked: false,
+  resizeUnit: 'percent',
+  resizePercent: 100,
+  resizeWidth: 1080,
+  resizeHeight: 1080,
+  resizeAspectLocked: true,
+  outputResizeEnabled: false,
+  outputResizeUnit: 'percent',
+  outputResizePercent: 100,
+  outputResizeWidth: 1080,
+  outputResizeHeight: 1080,
+  outputResizeAspectLocked: true,
+  contentScaleX: 100,
+  contentScaleY: 100,
+  contentScaleLocked: true,
+  contentOffsetX: 0,
+  contentOffsetY: 0,
   backgroundType: 'transparent',
   backgroundColor: '#FFFFFF',
   outputFormat: 'original',
@@ -77,8 +105,8 @@ function toFiniteInt(value: number): number {
 }
 
 /**
- * Computes exact 1:1 pixel canvas placement for both Fixed Target Size
- * and Relative Margin (expand with positive values, crop with negative values).
+ * Computes exact 1:1 pixel canvas placement for Fixed Target Size,
+ * Ratio Lock, and Relative Margin, with optional inner content scaling (%).
  */
 export function computeCanvasTransform(
   srcWidth: number,
@@ -88,12 +116,142 @@ export function computeCanvasTransform(
   const sw = Math.max(1, toFiniteInt(srcWidth));
   const sh = Math.max(1, toFiniteInt(srcHeight));
 
+  const scaleX = Number.isFinite(settings.contentScaleX) ? settings.contentScaleX : 100;
+  const scaleY = settings.contentScaleLocked
+    ? scaleX
+    : Number.isFinite(settings.contentScaleY)
+      ? settings.contentScaleY
+      : 100;
+
+  if (
+    !Number.isFinite(scaleX) ||
+    !Number.isFinite(scaleY) ||
+    scaleX < MIN_CONTENT_SCALE ||
+    scaleY < MIN_CONTENT_SCALE ||
+    scaleX > MAX_CONTENT_SCALE ||
+    scaleY > MAX_CONTENT_SCALE
+  ) {
+    return {
+      srcWidth: sw,
+      srcHeight: sh,
+      drawWidth: sw,
+      drawHeight: sh,
+      scaleX,
+      scaleY,
+      offsetX: 0,
+      offsetY: 0,
+      stageWidth: 0,
+      stageHeight: 0,
+      outWidth: 0,
+      outHeight: 0,
+      outputResized: false,
+      dx: 0,
+      dy: 0,
+      padLeft: 0,
+      padTop: 0,
+      padRight: 0,
+      padBottom: 0,
+      cropLeft: 0,
+      cropTop: 0,
+      cropRight: 0,
+      cropBottom: 0,
+      valid: false,
+      errorCode: 'invalid_scale',
+    };
+  }
+
+  let drawWidth = Math.max(1, Math.round(sw * (scaleX / 100)));
+  let drawHeight = Math.max(1, Math.round(sh * (scaleY / 100)));
+  const offsetX = toFiniteInt(settings.contentOffsetX ?? 0);
+  const offsetY = toFiniteInt(settings.contentOffsetY ?? 0);
+
   let outWidth = sw;
   let outHeight = sh;
   let dx = 0;
   let dy = 0;
 
-  if (settings.mode === 'fixed') {
+  if (settings.mode === 'resize') {
+    if (settings.resizeUnit === 'percent') {
+      const pct = settings.resizePercent;
+      if (!Number.isFinite(pct) || pct < MIN_CONTENT_SCALE || pct > MAX_CONTENT_SCALE) {
+        return {
+          srcWidth: sw,
+          srcHeight: sh,
+          drawWidth: sw,
+          drawHeight: sh,
+          scaleX,
+          scaleY,
+          offsetX,
+          offsetY,
+          stageWidth: 0,
+          stageHeight: 0,
+          outWidth: 0,
+          outHeight: 0,
+          outputResized: false,
+          dx: 0,
+          dy: 0,
+          padLeft: 0,
+          padTop: 0,
+          padRight: 0,
+          padBottom: 0,
+          cropLeft: 0,
+          cropTop: 0,
+          cropRight: 0,
+          cropBottom: 0,
+          valid: false,
+          errorCode: 'invalid_scale',
+        };
+      }
+      outWidth = Math.max(1, Math.round(sw * (pct / 100)));
+      outHeight = Math.max(1, Math.round(sh * (pct / 100)));
+    } else {
+      const rw = toFiniteInt(settings.resizeWidth);
+      const rh = toFiniteInt(settings.resizeHeight);
+      if (rw < 1 || rh < 1) {
+        return {
+          srcWidth: sw,
+          srcHeight: sh,
+          drawWidth: sw,
+          drawHeight: sh,
+          scaleX,
+          scaleY,
+          offsetX,
+          offsetY,
+          stageWidth: Math.max(0, rw),
+          stageHeight: Math.max(0, rh),
+          outWidth: Math.max(0, rw),
+          outHeight: Math.max(0, rh),
+          outputResized: false,
+          dx: 0,
+          dy: 0,
+          padLeft: 0,
+          padTop: 0,
+          padRight: 0,
+          padBottom: 0,
+          cropLeft: 0,
+          cropTop: 0,
+          cropRight: 0,
+          cropBottom: 0,
+          valid: false,
+          errorCode: 'invalid_dimensions',
+        };
+      }
+      if (settings.resizeAspectLocked) {
+        const fitFactor = Math.min(rw / sw, rh / sh);
+        outWidth = Math.max(1, Math.round(sw * fitFactor));
+        outHeight = Math.max(1, Math.round(sh * fitFactor));
+      } else {
+        outWidth = rw;
+        outHeight = rh;
+      }
+    }
+
+    drawWidth = Math.max(1, Math.round(outWidth * (scaleX / 100)));
+    drawHeight = Math.max(1, Math.round(outHeight * (scaleY / 100)));
+    const factor = ANCHOR_FACTORS[settings.anchor] ?? ANCHOR_FACTORS.mc;
+    dx = Math.round((outWidth - drawWidth) * factor.x);
+    dy = Math.round((outHeight - drawHeight) * factor.y);
+  } else if (settings.mode === 'fixed') {
     outWidth = toFiniteInt(settings.targetWidth);
     outHeight = toFiniteInt(settings.targetHeight);
 
@@ -101,8 +259,17 @@ export function computeCanvasTransform(
       return {
         srcWidth: sw,
         srcHeight: sh,
+        drawWidth,
+        drawHeight,
+        scaleX,
+        scaleY,
+        offsetX,
+        offsetY,
+        stageWidth: Math.max(0, outWidth),
+        stageHeight: Math.max(0, outHeight),
         outWidth: Math.max(0, outWidth),
         outHeight: Math.max(0, outHeight),
+        outputResized: false,
         dx: 0,
         dy: 0,
         padLeft: 0,
@@ -119,8 +286,8 @@ export function computeCanvasTransform(
     }
 
     const factor = ANCHOR_FACTORS[settings.anchor] ?? ANCHOR_FACTORS.mc;
-    dx = Math.round((outWidth - sw) * factor.x);
-    dy = Math.round((outHeight - sh) * factor.y);
+    dx = Math.round((outWidth - drawWidth) * factor.x);
+    dy = Math.round((outHeight - drawHeight) * factor.y);
   } else if (settings.mode === 'ratio') {
     const rw = settings.ratioWidth;
     const rh = settings.ratioHeight;
@@ -128,8 +295,17 @@ export function computeCanvasTransform(
       return {
         srcWidth: sw,
         srcHeight: sh,
+        drawWidth,
+        drawHeight,
+        scaleX,
+        scaleY,
+        offsetX,
+        offsetY,
+        stageWidth: 0,
+        stageHeight: 0,
         outWidth: 0,
         outHeight: 0,
+        outputResized: false,
         dx: 0,
         dy: 0,
         padLeft: 0,
@@ -177,8 +353,17 @@ export function computeCanvasTransform(
       return {
         srcWidth: sw,
         srcHeight: sh,
+        drawWidth,
+        drawHeight,
+        scaleX,
+        scaleY,
+        offsetX,
+        offsetY,
+        stageWidth: outWidth,
+        stageHeight: outHeight,
         outWidth,
         outHeight,
+        outputResized: false,
         dx: 0,
         dy: 0,
         padLeft: 0,
@@ -195,8 +380,8 @@ export function computeCanvasTransform(
     }
 
     const factor = ANCHOR_FACTORS[settings.anchor] ?? ANCHOR_FACTORS.mc;
-    dx = Math.round((outWidth - sw) * factor.x);
-    dy = Math.round((outHeight - sh) * factor.y);
+    dx = Math.round((outWidth - drawWidth) * factor.x);
+    dy = Math.round((outHeight - drawHeight) * factor.y);
   } else {
     const left = toFiniteInt(settings.margins.left);
     const right = toFiniteInt(settings.margins.right);
@@ -205,70 +390,213 @@ export function computeCanvasTransform(
 
     outWidth = sw + left + right;
     outHeight = sh + top + bottom;
-    dx = left;
-    dy = top;
+    // Preserve exact left/top at 100%, scale around the unscaled content center
+    dx = left + Math.round((sw - drawWidth) / 2);
+    dy = top + Math.round((sh - drawHeight) / 2);
 
     if (outWidth < 1 || outHeight < 1) {
       return {
         srcWidth: sw,
         srcHeight: sh,
+        drawWidth,
+        drawHeight,
+        scaleX,
+        scaleY,
+        offsetX,
+        offsetY,
+        stageWidth: outWidth,
+        stageHeight: outHeight,
         outWidth,
         outHeight,
+        outputResized: false,
         dx,
         dy,
-        padLeft: Math.max(0, left),
-        padTop: Math.max(0, top),
-        padRight: Math.max(0, right),
-        padBottom: Math.max(0, bottom),
-        cropLeft: Math.max(0, -left),
-        cropTop: Math.max(0, -top),
-        cropRight: Math.max(0, -right),
-        cropBottom: Math.max(0, -bottom),
+        padLeft: Math.max(0, dx),
+        padTop: Math.max(0, dy),
+        padRight: Math.max(0, outWidth - (dx + drawWidth)),
+        padBottom: Math.max(0, outHeight - (dy + drawHeight)),
+        cropLeft: Math.max(0, -dx),
+        cropTop: Math.max(0, -dy),
+        cropRight: Math.max(0, dx + drawWidth - outWidth),
+        cropBottom: Math.max(0, dy + drawHeight - outHeight),
         valid: false,
         errorCode: 'crop_exceeds_image',
       };
     }
   }
 
-  if (outWidth > MAX_CANVAS_SIDE || outHeight > MAX_CANVAS_SIDE) {
+  const stageWidth = outWidth;
+  const stageHeight = outHeight;
+
+  if (stageWidth > MAX_CANVAS_SIDE || stageHeight > MAX_CANVAS_SIDE) {
     return {
       srcWidth: sw,
       srcHeight: sh,
-      outWidth,
-      outHeight,
+      drawWidth,
+      drawHeight,
+      scaleX,
+      scaleY,
+      offsetX,
+      offsetY,
+      stageWidth,
+      stageHeight,
+      outWidth: stageWidth,
+      outHeight: stageHeight,
+      outputResized: false,
       dx,
       dy,
       padLeft: Math.max(0, dx),
       padTop: Math.max(0, dy),
-      padRight: Math.max(0, outWidth - (dx + sw)),
-      padBottom: Math.max(0, outHeight - (dy + sh)),
+      padRight: Math.max(0, stageWidth - (dx + drawWidth)),
+      padBottom: Math.max(0, stageHeight - (dy + drawHeight)),
       cropLeft: Math.max(0, -dx),
       cropTop: Math.max(0, -dy),
-      cropRight: Math.max(0, dx + sw - outWidth),
-      cropBottom: Math.max(0, dy + sh - outHeight),
+      cropRight: Math.max(0, dx + drawWidth - stageWidth),
+      cropBottom: Math.max(0, dy + drawHeight - stageHeight),
       valid: false,
       errorCode: 'exceeds_max_size',
     };
   }
 
-  const cleanDx = dx || 0;
-  const cleanDy = dy || 0;
+  const cleanDx = (dx + offsetX) || 0;
+  const cleanDy = (dy + offsetY) || 0;
 
   const padLeft = Math.max(0, cleanDx);
   const padTop = Math.max(0, cleanDy);
-  const padRight = Math.max(0, outWidth - (cleanDx + sw));
-  const padBottom = Math.max(0, outHeight - (cleanDy + sh));
+  const padRight = Math.max(0, stageWidth - (cleanDx + drawWidth));
+  const padBottom = Math.max(0, stageHeight - (cleanDy + drawHeight));
 
   const cropLeft = Math.max(0, -cleanDx);
   const cropTop = Math.max(0, -cleanDy);
-  const cropRight = Math.max(0, cleanDx + sw - outWidth);
-  const cropBottom = Math.max(0, cleanDy + sh - outHeight);
+  const cropRight = Math.max(0, cleanDx + drawWidth - stageWidth);
+  const cropBottom = Math.max(0, cleanDy + drawHeight - stageHeight);
+
+  let finalWidth = stageWidth;
+  let finalHeight = stageHeight;
+
+  // Stage 2: Optional output resize applied AFTER Fixed/Relative/Ratio framing
+  // so added padding/ratio space is preserved proportionally.
+  if (settings.mode !== 'resize' && settings.outputResizeEnabled) {
+    if (settings.outputResizeUnit === 'percent') {
+      const pct = settings.outputResizePercent;
+      if (!Number.isFinite(pct) || pct < MIN_CONTENT_SCALE || pct > MAX_CONTENT_SCALE) {
+        return {
+          srcWidth: sw,
+          srcHeight: sh,
+          drawWidth,
+          drawHeight,
+          scaleX,
+          scaleY,
+          offsetX,
+          offsetY,
+          stageWidth,
+          stageHeight,
+          outWidth: 0,
+          outHeight: 0,
+          outputResized: false,
+          dx: cleanDx,
+          dy: cleanDy,
+          padLeft,
+          padTop,
+          padRight,
+          padBottom,
+          cropLeft,
+          cropTop,
+          cropRight,
+          cropBottom,
+          valid: false,
+          errorCode: 'invalid_scale',
+        };
+      }
+      finalWidth = Math.max(1, Math.round(stageWidth * (pct / 100)));
+      finalHeight = Math.max(1, Math.round(stageHeight * (pct / 100)));
+    } else {
+      const rw = toFiniteInt(settings.outputResizeWidth);
+      const rh = toFiniteInt(settings.outputResizeHeight);
+      if (rw < 1 || rh < 1) {
+        return {
+          srcWidth: sw,
+          srcHeight: sh,
+          drawWidth,
+          drawHeight,
+          scaleX,
+          scaleY,
+          offsetX,
+          offsetY,
+          stageWidth,
+          stageHeight,
+          outWidth: Math.max(0, rw),
+          outHeight: Math.max(0, rh),
+          outputResized: false,
+          dx: cleanDx,
+          dy: cleanDy,
+          padLeft,
+          padTop,
+          padRight,
+          padBottom,
+          cropLeft,
+          cropTop,
+          cropRight,
+          cropBottom,
+          valid: false,
+          errorCode: 'invalid_dimensions',
+        };
+      }
+      if (settings.outputResizeAspectLocked) {
+        const fitFactor = Math.min(rw / stageWidth, rh / stageHeight);
+        finalWidth = Math.max(1, Math.round(stageWidth * fitFactor));
+        finalHeight = Math.max(1, Math.round(stageHeight * fitFactor));
+      } else {
+        finalWidth = rw;
+        finalHeight = rh;
+      }
+    }
+
+    if (finalWidth > MAX_CANVAS_SIDE || finalHeight > MAX_CANVAS_SIDE) {
+      return {
+        srcWidth: sw,
+        srcHeight: sh,
+        drawWidth,
+        drawHeight,
+        scaleX,
+        scaleY,
+        offsetX,
+        offsetY,
+        stageWidth,
+        stageHeight,
+        outWidth: finalWidth,
+        outHeight: finalHeight,
+        outputResized: true,
+        dx: cleanDx,
+        dy: cleanDy,
+        padLeft,
+        padTop,
+        padRight,
+        padBottom,
+        cropLeft,
+        cropTop,
+        cropRight,
+        cropBottom,
+        valid: false,
+        errorCode: 'exceeds_max_size',
+      };
+    }
+  }
 
   return {
     srcWidth: sw,
     srcHeight: sh,
-    outWidth,
-    outHeight,
+    drawWidth,
+    drawHeight,
+    scaleX,
+    scaleY,
+    offsetX,
+    offsetY,
+    stageWidth,
+    stageHeight,
+    outWidth: finalWidth,
+    outHeight: finalHeight,
+    outputResized: finalWidth !== stageWidth || finalHeight !== stageHeight,
     dx: cleanDx,
     dy: cleanDy,
     padLeft,
@@ -282,6 +610,80 @@ export function computeCanvasTransform(
     valid: true,
     errorCode: null,
   };
+}
+
+/**
+ * Computes the proportional content scale (%) that fits the image (or its tight
+ * non-transparent opaque bounds) inside the output canvas without clipping.
+ * `fillRatio` defaults to 0.96 so scaled subjects almost touch the border.
+ */
+export function computeFitScalePercent(
+  srcWidth: number,
+  srcHeight: number,
+  outWidth: number,
+  outHeight: number,
+  anchor: AnchorPosition,
+  opaqueBounds?: OpaqueBounds | null,
+  fillRatio = 0.96
+): number {
+  const sw = Math.max(1, toFiniteInt(srcWidth));
+  const sh = Math.max(1, toFiniteInt(srcHeight));
+  const ow = Math.max(1, toFiniteInt(outWidth));
+  const oh = Math.max(1, toFiniteInt(outHeight));
+  const ratio = Math.max(0.1, Math.min(1, fillRatio));
+
+  const hasValidBounds =
+    opaqueBounds &&
+    opaqueBounds.maxX > opaqueBounds.minX &&
+    opaqueBounds.maxY > opaqueBounds.minY;
+
+  if (!hasValidBounds) {
+    const raw = Math.min(ow / sw, oh / sh) * ratio * 100;
+    return Math.max(MIN_CONTENT_SCALE, Math.min(MAX_CONTENT_SCALE, Math.floor(raw + 1e-9)));
+  }
+
+  const { minX, minY, maxX, maxY } = opaqueBounds;
+  const factor = ANCHOR_FACTORS[anchor] ?? ANCHOR_FACTORS.mc;
+
+  // Solve non-clipping scale around anchor (fx, fy) inside padded border box
+  const marginX = (ow * (1 - ratio)) / 2;
+  const marginY = (oh * (1 - ratio)) / 2;
+  let maxScale = Number.POSITIVE_INFINITY;
+
+  // Left edge: (ow - sw * s) * fx + minX * s >= marginX
+  const cLeft = minX - sw * factor.x;
+  const availLeft = ow * factor.x - marginX;
+  if (cLeft < 0 && availLeft > 0) {
+    maxScale = Math.min(maxScale, availLeft / -cLeft);
+  }
+
+  // Right edge: (ow - sw * s) * fx + maxX * s <= ow - marginX
+  const cRight = maxX - sw * factor.x;
+  const availRight = ow * (1 - factor.x) - marginX;
+  if (cRight > 0 && availRight > 0) {
+    maxScale = Math.min(maxScale, availRight / cRight);
+  }
+
+  // Top edge: (oh - sh * s) * fy + minY * s >= marginY
+  const cTop = minY - sh * factor.y;
+  const availTop = oh * factor.y - marginY;
+  if (cTop < 0 && availTop > 0) {
+    maxScale = Math.min(maxScale, availTop / -cTop);
+  }
+
+  // Bottom edge: (oh - sh * s) * fy + maxY * s <= oh - marginY
+  const cBottom = maxY - sh * factor.y;
+  const availBottom = oh * (1 - factor.y) - marginY;
+  if (cBottom > 0 && availBottom > 0) {
+    maxScale = Math.min(maxScale, availBottom / cBottom);
+  }
+
+  if (!Number.isFinite(maxScale) || maxScale <= 0) {
+    const fallback = Math.min(ow / sw, oh / sh) * ratio * 100;
+    return Math.max(MIN_CONTENT_SCALE, Math.min(MAX_CONTENT_SCALE, Math.floor(fallback + 1e-9)));
+  }
+
+  return Math.max(MIN_CONTENT_SCALE, Math.min(MAX_CONTENT_SCALE, Math.floor(maxScale * 100 + 1e-9)));
 }
 
 export function resolveOutputMime(

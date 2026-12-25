@@ -1,4 +1,6 @@
-export type ResizeMode = 'fixed' | 'relative' | 'ratio';
+export type ResizeMode = 'fixed' | 'relative' | 'ratio' | 'resize';
+
+export type ResizeUnit = 'percent' | 'pixels';
 
 export type AspectRatioFit = 'expand' | 'crop';
 
@@ -52,6 +54,22 @@ export interface CanvasSettings {
   ratioFit: AspectRatioFit;
   ratioAdjust: number; // proportional canvas +/- px applied to width while keeping exact ratio
   fixedAspectLocked: boolean;
+  resizeUnit: ResizeUnit;
+  resizePercent: number; // percentage (1..1000), default 100
+  resizeWidth: number; // target canvas+content width in px
+  resizeHeight: number; // target canvas+content height in px
+  resizeAspectLocked: boolean;
+  outputResizeEnabled: boolean; // optional Stage 2 resize after Fixed/Relative/Ratio framing
+  outputResizeUnit: ResizeUnit;
+  outputResizePercent: number; // percentage (1..1000), default 100
+  outputResizeWidth: number; // final output width in px
+  outputResizeHeight: number; // final output height in px
+  outputResizeAspectLocked: boolean;
+  contentScaleX: number; // percentage (1..1000), default 100
+  contentScaleY: number; // percentage (1..1000), default 100
+  contentScaleLocked: boolean;
+  contentOffsetX: number; // shift content horizontally in px (+ right, - left)
+  contentOffsetY: number; // shift content vertically in px (+ down, - up)
   backgroundType: BackgroundType;
   backgroundColor: string;
   outputFormat: OutputFormat;
@@ -60,11 +78,27 @@ export interface CanvasSettings {
   downloadMode: DownloadMode;
 }
 
+export interface OpaqueBounds {
+  minX: number;
+  minY: number;
+  maxX: number; // exclusive (pixel index + 1)
+  maxY: number; // exclusive (pixel index + 1)
+}
+
 export interface CanvasTransform {
   srcWidth: number;
   srcHeight: number;
-  outWidth: number;
-  outHeight: number;
+  drawWidth: number;
+  drawHeight: number;
+  scaleX: number; // effective percentage applied to width
+  scaleY: number; // effective percentage applied to height
+  offsetX: number; // applied horizontal pixel shift
+  offsetY: number; // applied vertical pixel shift
+  stageWidth: number; // Stage 1 canvas width (before optional output resize)
+  stageHeight: number; // Stage 1 canvas height (before optional output resize)
+  outWidth: number; // Final output width
+  outHeight: number; // Final output height
+  outputResized: boolean; // true when Stage 2 resize changes stageWidth/stageHeight
   dx: number;
   dy: number;
   padLeft: number;
@@ -76,7 +110,7 @@ export interface CanvasTransform {
   cropRight: number;
   cropBottom: number;
   valid: boolean;
-  errorCode: 'invalid_dimensions' | 'crop_exceeds_image' | 'exceeds_max_size' | null;
+  errorCode: 'invalid_dimensions' | 'invalid_scale' | 'crop_exceeds_image' | 'exceeds_max_size' | null;
 }
 
 export interface BatchItem {
@@ -123,4 +157,11 @@ export interface RatioPreset {
   width: number;
   height: number;
   description?: string;
+}
+
+export interface UserPreset {
+  id: string;
+  name: string;
+  settings: CanvasSettings;
+  createdAt: number;
 }

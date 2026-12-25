@@ -15,10 +15,27 @@ export interface Translations {
   offlineBanner: string;
 
   // Controls
+  userPresetsHeading: string;
+  savePresetBtn: string;
+  saveNewPresetBtn: string;
+  presetNamePlaceholder: string;
+  presetSavedToast: string;
+  presetUpdatedToast: string;
+  presetAppliedToast: string;
+  presetDeletedToast: string;
+  noPresetsHint: string;
+  deletePresetAria: string;
   canvasSizeHeading: string;
   modeFixed: string;
   modeRelative: string;
   modeRatio: string;
+  modeResize: string;
+  resizeUnitPercent: string;
+  resizeUnitPixels: string;
+  resizePercentLabel: string;
+  resizeHint: string;
+  outputResizeHeading: string;
+  outputResizeHint: string;
   widthLabel: string;
   heightLabel: string;
   lockRatio: string;
@@ -41,6 +58,24 @@ export interface Translations {
   leftLabel: string;
   marginHint: string;
   resetMargins: string;
+
+  // Content scale
+  contentScaleHeading: string;
+  scaleLabel: string;
+  scaleWidthLabel: string;
+  scaleHeightLabel: string;
+  scaleLockLabel: string;
+  scaleFitBtn: string;
+  scaleFitTitle: string;
+  scaleResetBtn: string;
+  scaleHint: string;
+  contentMetaLabel: string;
+  offsetHeading: string;
+  offsetXLabel: string;
+  offsetYLabel: string;
+  offsetResetBtn: string;
+  offsetHint: string;
+  dragCanvasTitle: string;
 
   // Background & output
   outputHeading: string;
@@ -69,6 +104,7 @@ export interface Translations {
 
   // Errors & validation
   errInvalidDimensions: string;
+  errInvalidScale: string;
   errCropExceeds: string;
   errExceedsMax: string;
   errUnsupportedFiles: string;
@@ -147,10 +183,27 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     themeDark: 'Dark',
     offlineBanner: 'Offline mode — all image processing runs locally on your device.',
 
+    userPresetsHeading: 'My Presets',
+    savePresetBtn: 'Save',
+    saveNewPresetBtn: 'Save current',
+    presetNamePlaceholder: 'Preset name...',
+    presetSavedToast: 'Preset saved.',
+    presetUpdatedToast: 'Preset updated.',
+    presetAppliedToast: 'Preset applied.',
+    presetDeletedToast: 'Preset deleted.',
+    noPresetsHint: 'Save your current settings for one-click reuse.',
+    deletePresetAria: 'Delete preset',
     canvasSizeHeading: 'Canvas Size',
     modeFixed: 'Fixed',
     modeRelative: 'Relative',
     modeRatio: 'Ratio',
+    modeResize: 'Resize',
+    resizeUnitPercent: 'Percent (%)',
+    resizeUnitPixels: 'Pixels (px)',
+    resizePercentLabel: 'Canvas scale (%)',
+    resizeHint: 'Scales both the canvas and image together with no cropping.',
+    outputResizeHeading: 'Resize final output',
+    outputResizeHint: 'Scales the full canvas after framing so added space or ratio is kept.',
     widthLabel: 'Width (px)',
     heightLabel: 'Height (px)',
     lockRatio: 'Lock ratio',
@@ -173,6 +226,23 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     leftLabel: 'Left (px)',
     marginHint: 'Positive values expand the canvas; negative values crop inward.',
     resetMargins: 'Reset',
+
+    contentScaleHeading: 'Content Scale',
+    scaleLabel: 'Scale (%)',
+    scaleWidthLabel: 'Width (%)',
+    scaleHeightLabel: 'Height (%)',
+    scaleLockLabel: 'Lock proportional',
+    scaleFitBtn: 'Fit Border',
+    scaleFitTitle: 'Enlarge or shrink content to almost touch the canvas border (detects transparent subject bounds).',
+    scaleResetBtn: '100%',
+    scaleHint: 'Resize the subject inside the canvas without changing canvas size.',
+    contentMetaLabel: 'Content',
+    offsetHeading: 'Position Offset',
+    offsetXLabel: 'X (px)',
+    offsetYLabel: 'Y (px)',
+    offsetResetBtn: 'Center',
+    offsetHint: 'Drag directly on the preview or enter X/Y px.',
+    dragCanvasTitle: 'Drag to reposition content inside the canvas',
 
     outputHeading: 'Output & Transparency',
     backgroundLabel: 'Canvas fill',
@@ -198,6 +268,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     downloadAllBtn: 'Download Each',
 
     errInvalidDimensions: 'Target width and height must be at least 1 px.',
+    errInvalidScale: 'Content scale must be between 1% and 1000%.',
     errCropExceeds: 'Negative margins crop past the image boundary (minimum 1×1 px).',
     errExceedsMax: 'Canvas exceeds browser limit of 16,384 px per side.',
     errUnsupportedFiles: 'Skipped unsupported file(s). Only PNG and WEBP are allowed.',
@@ -280,10 +351,27 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     themeDark: 'Gelap',
     offlineBanner: 'Mode offline — seluruh pemrosesan gambar berlangsung lokal di perangkat Anda.',
 
+    userPresetsHeading: 'Preset Saya',
+    savePresetBtn: 'Simpan',
+    saveNewPresetBtn: 'Simpan',
+    presetNamePlaceholder: 'Nama preset...',
+    presetSavedToast: 'Preset disimpan.',
+    presetUpdatedToast: 'Preset diperbarui.',
+    presetAppliedToast: 'Preset diterapkan.',
+    presetDeletedToast: 'Preset dihapus.',
+    noPresetsHint: 'Simpan settingan saat ini untuk dipakai ulang sekali klik.',
+    deletePresetAria: 'Hapus preset',
     canvasSizeHeading: 'Ukuran Canvas',
     modeFixed: 'Tetap',
     modeRelative: 'Margin',
     modeRatio: 'Rasio',
+    modeResize: 'Resize',
+    resizeUnitPercent: 'Persen (%)',
+    resizeUnitPixels: 'Piksel (px)',
+    resizePercentLabel: 'Skala canvas (%)',
+    resizeHint: 'Mengubah ukuran canvas dan gambar bersamaan tanpa terpotong.',
+    outputResizeHeading: 'Resize hasil akhir',
+    outputResizeHint: 'Mengubah ukuran canvas setelah penambahan margin/rasio tanpa membuangnya.',
     widthLabel: 'Lebar (px)',
     heightLabel: 'Tinggi (px)',
     lockRatio: 'Kunci rasio',
@@ -306,6 +394,23 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     leftLabel: 'Kiri (px)',
     marginHint: 'Angka positif memperluas canvas; angka negatif memotong tepi ke dalam.',
     resetMargins: 'Reset',
+
+    contentScaleHeading: 'Ukuran Isi (Skala)',
+    scaleLabel: 'Skala (%)',
+    scaleWidthLabel: 'Lebar (%)',
+    scaleHeightLabel: 'Tinggi (%)',
+    scaleLockLabel: 'Kunci proporsional',
+    scaleFitBtn: 'Pas ke Tepi',
+    scaleFitTitle: 'Sesuaikan isi agar hampir menyentuh border canvas (mendeteksi area transparan di sekitar objek).',
+    scaleResetBtn: '100%',
+    scaleHint: 'Ubah ukuran isi gambar di dalam canvas tanpa mengubah ukuran canvas.',
+    contentMetaLabel: 'Isi',
+    offsetHeading: 'Geser Posisi Isi',
+    offsetXLabel: 'X (px)',
+    offsetYLabel: 'Y (px)',
+    offsetResetBtn: 'Tengah',
+    offsetHint: 'Tarik langsung di preview atau isi nilai X/Y px.',
+    dragCanvasTitle: 'Tarik untuk menggeser isi di dalam canvas',
 
     outputHeading: 'Output & Transparansi',
     backgroundLabel: 'Isi canvas',
@@ -331,6 +436,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     downloadAllBtn: 'Unduh Semua',
 
     errInvalidDimensions: 'Lebar dan tinggi target minimal 1 px.',
+    errInvalidScale: 'Skala isi harus antara 1% hingga 1000%.',
     errCropExceeds: 'Margin negatif memotong habis seluruh gambar (minimal 1×1 px).',
     errExceedsMax: 'Canvas melebihi batas browser 16.384 px per sisi.',
     errUnsupportedFiles: 'File tidak didukung dilewati. Hanya PNG dan WEBP yang diizinkan.',

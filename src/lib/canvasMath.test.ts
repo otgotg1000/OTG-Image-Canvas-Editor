@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   buildOutputFilename,
   computeCanvasTransform,
+  computeFitScalePercent,
   formatBytes,
   formatDelta,
   isSupportedImageFile,
@@ -251,12 +252,313 @@ test('ratio mode supports decimal Open Graph 1.91:1 and 3:1 banner presets', () 
   assert.equal(banner.outHeight, 400);
 });
 
+test('content scaling enlarges image proportionally around anchor in fixed mode', () => {
+  const result = computeCanvasTransform(800, 600, {
+    ...DEFAULT_SETTINGS,
+    mode: 'fixed',
+    targetWidth: 1080,
+    targetHeight: 1080,
+    anchor: 'mc',
+    contentScaleX: 150,
+    contentScaleY: 999, // ignored when locked
+    contentScaleLocked: true,
+  });
+  assert.equal(result.valid, true);
+  assert.equal(result.outWidth, 1080);
+  assert.equal(result.outHeight, 1080);
+  assert.equal(result.drawWidth, 1200);
+  assert.equal(result.drawHeight, 900);
+  assert.equal(result.scaleX, 150);
+  assert.equal(result.scaleY, 150);
+  assert.equal(result.dx, -60);
+  assert.equal(result.dy, 90);
+  assert.equal(result.cropLeft, 60);
+  assert.equal(result.cropRight, 60);
+  assert.equal(result.padTop, 90);
+  assert.equal(result.padBottom, 90);
+});
+
+test('content scaling supports unlocked width/height percentages and validates bounds', () => {
+  const unlocked = computeCanvasTransform(400, 500, {
+    ...DEFAULT_SETTINGS,
+    mode: 'fixed',
+    targetWidth: 1000,
+    targetHeight: 1000,
+    anchor: 'bc',
+    contentScaleX: 200,
+    contentScaleY: 120,
+    contentScaleLocked: false,
+  });
+  assert.equal(unlocked.valid, true);
+  assert.equal(unlocked.drawWidth, 800);
+  assert.equal(unlocked.drawHeight, 600);
+  assert.equal(unlocked.dx, 100);
+  assert.equal(unlocked.dy, 400);
+
+  const invalid = computeCanvasTransform(400, 400, {
+    ...DEFAULT_SETTINGS,
+    contentScaleX: 0,
+    contentScaleLocked: true,
+  });
+  assert.equal(invalid.valid, false);
+  assert.equal(invalid.errorCode, 'invalid_scale');
+
+  const tooBig = computeCanvasTransform(400, 400, {
+    ...DEFAULT_SETTINGS,
+    contentScaleX: 1500,
+    contentScaleLocked: true,
+  });
+  assert.equal(tooBig.valid, false);
+  assert.equal(tooBig.errorCode, 'invalid_scale');
+});
+
+test('content scaling in relative mode preserves unscaled center while keeping output size', () => {
+  const result = computeCanvasTransform(400, 400, {
+    ...DEFAULT_SETTINGS,
+    mode: 'relative',
+    margins: { top: 20, right: 80, bottom: 20, left: 0, linked: false },
+    contentScaleX: 120,
+    contentScaleY: 120,
+    contentScaleLocked: true,
+  });
+  assert.equal(result.valid, true);
+  assert.equal(result.outWidth, 480);
+  assert.equal(result.outHeight, 440);
+  assert.equal(result.drawWidth, 480);
+  assert.equal(result.drawHeight, 480);
+  // left (0) + (400 - 480) / 2 = -40; top (20) + (400 - 480) / 2 = -20
+  assert.equal(result.dx, -40);
+  assert.equal(result.dy, -20);
+});
+
+test('computeFitScalePercent calculates subject-aware border fit without clipping', () => {
+  // Badge 160..640 x 100..500 inside 800x600 transparent canvas, centered in 1080x1080
+  const fitSubject = computeFitScalePercent(
+    800,
+    600,
+    1080,
+    1080,
+    'mc',
+    { minX: 160, minY: 100, maxX: 640, maxY: 500 },
+    0.96
+  );
+  assert.equal(fitSubject, 216);
+
+  // Full opaque image fallback
+  const fitFull = computeFitScalePercent(800, 600, 1080, 1080, 'mc', null, 0.96);
+  assert.equal(fitFull, 129);
+});
+
+test('content offset shifts placement in fixed, ratio, and relative modes', () => {
+  const fixed = computeCanvasTransform(600, 600, {
+    ...DEFAULT_SETTINGS,
+    mode: 'fixed',
+    targetWidth: 1000,
+    targetHeight: 1000,
+    anchor: 'mc',
+    contentOffsetX: 120,
+    contentOffsetY: -250,
+  });
+  assert.equal(fixed.valid, true);
+  // Base center dx=200, dy=200 -> shifted dx=320, dy=-50
+  assert.equal(fixed.dx, 320);
+  assert.equal(fixed.dy, -50);
+  assert.equal(fixed.offsetX, 120);
+  assert.equal(fixed.offsetY, -250);
+  assert.equal(fixed.cropTop, 50);
+  assert.equal(fixed.padLeft, 320);
+  assert.equal(fixed.padRight, 80);
+
+  const relative = computeCanvasTransform(400, 400, {
+    ...DEFAULT_SETTINGS,
+    mode: 'relative',
+    margins: { top: 40, right: 40, bottom: 40, left: 40, linked: true },
+    contentScaleX: 120,
+    contentScaleLocked: true,
+    contentOffsetX: -30,
+    contentOffsetY: 15,
+  });
+  assert.equal(relative.valid, true);
+  // left 40 + (400 - 480)/2 - 30 = -30; top 40 + (400 - 480)/2 + 15 = 15
+  assert.equal(relative.dx, -30);
+  assert.equal(relative.dy, 15);
+});
+
+test('resize mode scales canvas and image together by percent or pixels', () => {
+  const pct = computeCanvasTransform(800, 600, {
+    ...DEFAULT_SETTINGS,
+    mode: 'resize',
+    resizeUnit: 'percent',
+    resizePercent: 50,
+  });
+  assert.equal(pct.valid, true);
+  assert.equal(pct.outWidth, 400);
+  assert.equal(pct.outHeight, 300);
+  assert.equal(pct.drawWidth, 400);
+  assert.equal(pct.drawHeight, 300);
+  assert.equal(pct.dx, 0);
+  assert.equal(pct.dy, 0);
+
+  const pxLocked = computeCanvasTransform(800, 600, {
+    ...DEFAULT_SETTINGS,
+    mode: 'resize',
+    resizeUnit: 'pixels',
+    resizeWidth: 1000,
+    resizeHeight: 1000,
+    resizeAspectLocked: true,
+  });
+  assert.equal(pxLocked.valid, true);
+  assert.equal(pxLocked.outWidth, 1000);
+  assert.equal(pxLocked.outHeight, 750);
+  assert.equal(pxLocked.drawWidth, 1000);
+  assert.equal(pxLocked.drawHeight, 750);
+
+  const pxFree = computeCanvasTransform(800, 600, {
+    ...DEFAULT_SETTINGS,
+    mode: 'resize',
+    resizeUnit: 'pixels',
+    resizeWidth: 1000,
+    resizeHeight: 1000,
+    resizeAspectLocked: false,
+  });
+  assert.equal(pxFree.valid, true);
+  assert.equal(pxFree.outWidth, 1000);
+  assert.equal(pxFree.outHeight, 1000);
+  assert.equal(pxFree.drawWidth, 1000);
+  assert.equal(pxFree.drawHeight, 1000);
+
+  const invalidPct = computeCanvasTransform(800, 600, {
+    ...DEFAULT_SETTINGS,
+    mode: 'resize',
+    resizeUnit: 'percent',
+    resizePercent: 0,
+  });
+  assert.equal(invalidPct.valid, false);
+  assert.equal(invalidPct.errorCode, 'invalid_scale');
+
+  const invalidPx = computeCanvasTransform(800, 600, {
+    ...DEFAULT_SETTINGS,
+    mode: 'resize',
+    resizeUnit: 'pixels',
+    resizeWidth: 0,
+    resizeHeight: 600,
+  });
+  assert.equal(invalidPx.valid, false);
+  assert.equal(invalidPx.errorCode, 'invalid_dimensions');
+});
+
+test('output resize runs after Relative, Ratio, and Fixed framing without discarding added canvas', () => {
+  // User scenario: height 850 + 150px bottom margin = 1000px stage, resized to 75% (750px final height)
+  const relResized = computeCanvasTransform(600, 850, {
+    ...DEFAULT_SETTINGS,
+    mode: 'relative',
+    margins: { top: 0, right: 0, bottom: 150, left: 0, linked: false },
+    outputResizeEnabled: true,
+    outputResizeUnit: 'percent',
+    outputResizePercent: 75,
+  });
+  assert.equal(relResized.valid, true);
+  assert.equal(relResized.stageWidth, 600);
+  assert.equal(relResized.stageHeight, 1000);
+  assert.equal(relResized.padBottom, 150);
+  assert.equal(relResized.outWidth, 450);
+  assert.equal(relResized.outHeight, 750);
+  assert.equal(relResized.outputResized, true);
+
+  // Ratio expand 800x600 -> 1:1 (800x800 stage) -> resize locked pixels to 600x600
+  const ratioResized = computeCanvasTransform(800, 600, {
+    ...DEFAULT_SETTINGS,
+    mode: 'ratio',
+    ratioWidth: 1,
+    ratioHeight: 1,
+    ratioFit: 'expand',
+    outputResizeEnabled: true,
+    outputResizeUnit: 'pixels',
+    outputResizeWidth: 600,
+    outputResizeHeight: 600,
+    outputResizeAspectLocked: true,
+  });
+  assert.equal(ratioResized.valid, true);
+  assert.equal(ratioResized.stageWidth, 800);
+  assert.equal(ratioResized.stageHeight, 800);
+  assert.equal(ratioResized.padTop, 100);
+  assert.equal(ratioResized.padBottom, 100);
+  assert.equal(ratioResized.outWidth, 600);
+  assert.equal(ratioResized.outHeight, 600);
+  assert.equal(ratioResized.outputResized, true);
+
+  // Fixed 1000x1000 stage + unlocked pixel resize 500x750
+  const fixedResized = computeCanvasTransform(500, 500, {
+    ...DEFAULT_SETTINGS,
+    mode: 'fixed',
+    targetWidth: 1000,
+    targetHeight: 1000,
+    outputResizeEnabled: true,
+    outputResizeUnit: 'pixels',
+    outputResizeWidth: 500,
+    outputResizeHeight: 750,
+    outputResizeAspectLocked: false,
+  });
+  assert.equal(fixedResized.valid, true);
+  assert.equal(fixedResized.stageWidth, 1000);
+  assert.equal(fixedResized.stageHeight, 1000);
+  assert.equal(fixedResized.padLeft, 250);
+  assert.equal(fixedResized.outWidth, 500);
+  assert.equal(fixedResized.outHeight, 750);
+  assert.equal(fixedResized.outputResized, true);
+
+  // Disabled output resize leaves dimensions equal to Stage 1
+  const disabled = computeCanvasTransform(600, 850, {
+    ...DEFAULT_SETTINGS,
+    mode: 'relative',
+    margins: { top: 0, right: 0, bottom: 150, left: 0, linked: false },
+    outputResizeEnabled: false,
+    outputResizePercent: 50,
+  });
+  assert.equal(disabled.stageHeight, 1000);
+  assert.equal(disabled.outHeight, 1000);
+  assert.equal(disabled.outputResized, false);
+
+  // Validation rejects invalid Stage 2 percent or pixels
+  const badPct = computeCanvasTransform(800, 600, {
+    ...DEFAULT_SETTINGS,
+    mode: 'fixed',
+    targetWidth: 1000,
+    targetHeight: 1000,
+    outputResizeEnabled: true,
+    outputResizeUnit: 'percent',
+    outputResizePercent: 0,
+  });
+  assert.equal(badPct.valid, false);
+  assert.equal(badPct.errorCode, 'invalid_scale');
+
+  const badPx = computeCanvasTransform(800, 600, {
+    ...DEFAULT_SETTINGS,
+    mode: 'ratio',
+    ratioWidth: 1,
+    ratioHeight: 1,
+    outputResizeEnabled: true,
+    outputResizeUnit: 'pixels',
+    outputResizeWidth: 0,
+    outputResizeHeight: 750,
+  });
+  assert.equal(badPx.valid, false);
+  assert.equal(badPx.errorCode, 'invalid_dimensions');
+});
+
 test('standalone offline HTML is self-contained with zero external URLs', () => {
   const html = buildStandaloneHtml();
   assert.ok(html.startsWith('<!doctype html>'));
   assert.ok(html.includes('CanvasFrame'));
   assert.ok(html.includes('buildZip'));
   assert.ok(html.includes('modeRatio'));
+  assert.ok(html.includes('modeResize'));
+  assert.ok(html.includes('outputResizeWrap'));
+  assert.ok(html.includes('userPresetsWrap'));
+  assert.ok(html.includes('scaleLockBtn'));
+  assert.ok(html.includes('fitContentBtn'));
+  assert.ok(html.includes('offsetX'));
+  assert.ok(html.includes('offsetY'));
   assert.ok(html.includes('1.91:1'));
   assert.ok(html.includes('3:1'));
   assert.ok(!html.includes('https://'));

@@ -1,4 +1,4 @@
-import type { BatchItem, CanvasSettings, CanvasTransform } from '../types';
+import type { BatchItem, CanvasSettings, CanvasTransform, OpaqueBounds } from '../types';
 import {
   buildOutputFilename,
   computeCanvasTransform,
@@ -75,24 +75,55 @@ export async function processBatchItem(
     throw new Error(transform.errorCode || 'invalid_dimensions');
   }
 
+  const composeCanvas = (
+    target: HTMLCanvasElement,
+    width: number,
+    height: number
+  ) => {
+    target.width = width;
+    target.height = height;
+    const ctx = target.getContext('2d');
+    if (!ctx) {
+      throw new Error('Could not acquire 2D canvas context');
+    }
+
+    if (settings.backgroundType === 'solid') {
+      ctx.fillStyle = normalizeHexColor(settings.backgroundColor, '#FFFFFF');
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      ctx.clearRect(0, 0, width, height);
+    }
+
+    // Preserve exact 1:1 pixel copy at 100%; smooth high-quality scaling otherwise
+    if (transform.drawWidth === srcWidth && transform.drawHeight === srcHeight) {
+      ctx.drawImage(img, transform.dx, transform.dy);
+    } else {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, transform.dx, transform.dy, transform.drawWidth, transform.drawHeight);
+    }
+  };
+
   const canvas = document.createElement('canvas');
-  canvas.width = transform.outWidth;
-  canvas.height = transform.outHeight;
+  if (transform.outputResized) {
+    // Stage 1: Compose full framed canvas (preserving added padding/ratio & clipping crops)
+    const stageCanvas = document.createElement('canvas');
+    composeCanvas(stageCanvas, transform.stageWidth, transform.stageHeight);
 
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Could not acquire 2D canvas context');
-  }
-
-  if (settings.backgroundType === 'solid') {
-    ctx.fillStyle = normalizeHexColor(settings.backgroundColor, '#FFFFFF');
-    ctx.fillRect(0, 0, transform.outWidth, transform.outHeight);
+    // Stage 2: Resize the composed canvas to final dimensions
+    canvas.width = transform.outWidth;
+    canvas.height = transform.outHeight;
+    const finalCtx = canvas.getContext('2d');
+    if (!finalCtx) {
+      throw new Error('Could not acquire 2D canvas context');
+    }
+    finalCtx.clearRect(0, 0, transform.outWidth, transform.outHeight);
+    finalCtx.imageSmoothingEnabled = true;
+    finalCtx.imageSmoothingQuality = 'high';
+    finalCtx.drawImage(stageCanvas, 0, 0, transform.outWidth, transform.outHeight);
   } else {
-    ctx.clearRect(0, 0, transform.outWidth, transform.outHeight);
+    composeCanvas(canvas, transform.outWidth, transform.outHeight);
   }
-
-  // Exact 1:1 pixel placement (no rescaling/blurring)
-  ctx.drawImage(img, transform.dx, transform.dy);
 
   const outputMime = resolveOutputMime(item.mimeType, settings.outputFormat);
   const quality = outputMime === 'image/webp' ? Math.max(0.1, Math.min(1, settings.webpQuality)) : undefined;
@@ -123,6 +154,60 @@ export async function processBatchItem(
     outputName,
     outputMime,
     transform,
+  };
+}
+
+export async function detectOpaqueBounds(src: string): Promise<OpaqueBounds | null> {
+  const img = await loadImageElement(src);
+  const sw = img.naturalWidth || img.width;
+  const sh = img.naturalHeight || img.height;
+  if (sw < 1 || sh < 1) return null;
+
+  const maxScanSide = 1024;
+  const factor = Math.min(1, maxScanSide / Math.max(sw, sh));
+  const cw = Math.max(1, Math.round(sw * factor));
+  const ch = Math.max(1, Math.round(sh * factor));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.drawImage(img, 0, 0, cw, ch);
+
+  let data: Uint8ClampedArray;
+  try {
+    data = ctx.getImageData(0, 0, cw, ch).data;
+  } catch {
+    return null;
+  }
+
+  let minX = cw;
+  let minY = ch;
+  let maxX = -1;
+  let maxY = -1;
+
+  for (let y = 0; y < ch; y++) {
+    const rowOffset = y * cw * 4;
+    for (let x = 0; x < cw; x++) {
+      if (data[rowOffset + x * 4 + 3] > 8) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) return null;
+
+  return {
+    minX: Math.floor((minX / cw) * sw),
+    minY: Math.floor((minY / ch) * sh),
+    maxX: Math.min(sw, Math.ceil(((maxX + 1) / cw) * sw)),
+    maxY: Math.min(sh, Math.ceil(((maxY + 1) / ch) * sh)),
   };
 }
 

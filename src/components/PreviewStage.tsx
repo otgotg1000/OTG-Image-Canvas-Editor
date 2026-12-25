@@ -27,6 +27,7 @@ interface PreviewStageProps {
   onZoomChange: (zoom: ZoomMode) => void;
   showGuides: boolean;
   onToggleGuides: () => void;
+  onOffsetChange: (offsetX: number, offsetY: number) => void;
   t: Translations;
 }
 
@@ -42,10 +43,60 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
   onZoomChange,
   showGuides,
   onToggleGuides,
+  onOffsetChange,
   t,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    ratioX: number;
+    ratioY: number;
+  } | null>(null);
+  const [isDraggingCanvas, setIsDraggingCanvas] = useState(false);
   const [splitPct, setSplitPct] = useState(50);
+
+  const canDragContent = compareMode === 'after' && transform.valid;
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!canDragContent || e.button !== 0) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: settings.contentOffsetX,
+      originY: settings.contentOffsetY,
+      ratioX: (transform.outputResized ? transform.stageWidth : canvas.width) / rect.width,
+      ratioY: (transform.outputResized ? transform.stageHeight : canvas.height) / rect.height,
+    };
+    setIsDraggingCanvas(true);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const nextX = Math.round(drag.originX + (e.clientX - drag.startX) * drag.ratioX);
+    const nextY = Math.round(drag.originY + (e.clientY - drag.startY) * drag.ratioY);
+    onOffsetChange(nextX, nextY);
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragStateRef.current = null;
+    setIsDraggingCanvas(false);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -70,28 +121,67 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
 
       const ow = transform.outWidth;
       const oh = transform.outHeight;
+      const stW = transform.stageWidth || ow;
+      const stH = transform.stageHeight || oh;
       canvas.width = ow;
       canvas.height = oh;
       ctx.clearRect(0, 0, ow, oh);
 
-      if (compareMode === 'after') {
-        if (settings.backgroundType === 'solid') {
-          ctx.fillStyle = normalizeHexColor(settings.backgroundColor, '#FFFFFF');
-          ctx.fillRect(0, 0, ow, oh);
+      const isScaled = transform.drawWidth !== sw || transform.drawHeight !== sh;
+      const drawResult = (targetCtx: CanvasRenderingContext2D) => {
+        if (transform.outputResized) {
+          const stageCanvas = document.createElement('canvas');
+          stageCanvas.width = stW;
+          stageCanvas.height = stH;
+          const sctx = stageCanvas.getContext('2d');
+          if (!sctx) return;
+          if (settings.backgroundType === 'solid') {
+            sctx.fillStyle = normalizeHexColor(settings.backgroundColor, '#FFFFFF');
+            sctx.fillRect(0, 0, stW, stH);
+          } else {
+            sctx.clearRect(0, 0, stW, stH);
+          }
+          if (isScaled) {
+            sctx.imageSmoothingEnabled = true;
+            sctx.imageSmoothingQuality = 'high';
+            sctx.drawImage(img, transform.dx, transform.dy, transform.drawWidth, transform.drawHeight);
+          } else {
+            sctx.drawImage(img, transform.dx, transform.dy);
+          }
+          targetCtx.imageSmoothingEnabled = true;
+          targetCtx.imageSmoothingQuality = 'high';
+          targetCtx.drawImage(stageCanvas, 0, 0, ow, oh);
+        } else {
+          if (settings.backgroundType === 'solid') {
+            targetCtx.fillStyle = normalizeHexColor(settings.backgroundColor, '#FFFFFF');
+            targetCtx.fillRect(0, 0, ow, oh);
+          }
+          if (isScaled) {
+            targetCtx.imageSmoothingEnabled = true;
+            targetCtx.imageSmoothingQuality = 'high';
+            targetCtx.drawImage(img, transform.dx, transform.dy, transform.drawWidth, transform.drawHeight);
+          } else {
+            targetCtx.drawImage(img, transform.dx, transform.dy);
+          }
         }
-        ctx.drawImage(img, transform.dx, transform.dy);
+      };
+
+      if (compareMode === 'after') {
+        drawResult(ctx);
 
         if (showGuides) {
           ctx.save();
+          const rx = transform.outputResized ? ow / stW : 1;
+          const ry = transform.outputResized ? oh / stH : 1;
           const strokeWidth = Math.max(2, Math.round(Math.max(ow, oh) / 360));
           ctx.lineWidth = strokeWidth;
           ctx.setLineDash([strokeWidth * 4, strokeWidth * 3]);
           ctx.strokeStyle = 'rgba(59, 130, 246, 0.85)';
           ctx.strokeRect(
-            transform.dx + strokeWidth / 2,
-            transform.dy + strokeWidth / 2,
-            Math.max(1, sw - strokeWidth),
-            Math.max(1, sh - strokeWidth)
+            transform.dx * rx + strokeWidth / 2,
+            transform.dy * ry + strokeWidth / 2,
+            Math.max(1, transform.drawWidth * rx - strokeWidth),
+            Math.max(1, transform.drawHeight * ry - strokeWidth)
           );
           ctx.restore();
         }
@@ -106,11 +196,7 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
       ctx.beginPath();
       ctx.rect(splitX, 0, ow - splitX, oh);
       ctx.clip();
-      if (settings.backgroundType === 'solid') {
-        ctx.fillStyle = normalizeHexColor(settings.backgroundColor, '#FFFFFF');
-        ctx.fillRect(0, 0, ow, oh);
-      }
-      ctx.drawImage(img, transform.dx, transform.dy);
+      drawResult(ctx);
       ctx.restore();
 
       // Draw original contained in preview canvas on left half
@@ -144,8 +230,13 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
     item.height,
     settings.backgroundType,
     settings.backgroundColor,
+    transform.stageWidth,
+    transform.stageHeight,
     transform.outWidth,
     transform.outHeight,
+    transform.outputResized,
+    transform.drawWidth,
+    transform.drawHeight,
     transform.dx,
     transform.dy,
     transform.valid,
@@ -290,7 +381,18 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
         <canvas
           ref={canvasRef}
           data-testid="preview-canvas"
-          className={`block shadow-lg ring-1 ring-slate-400/50 dark:ring-slate-400/45 ${
+          title={canDragContent ? t.dragCanvasTitle : undefined}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+          className={`block shadow-lg ring-1 ring-slate-400/50 dark:ring-slate-400/45 select-none ${
+            canDragContent
+              ? isDraggingCanvas
+                ? 'cursor-grabbing touch-none'
+                : 'cursor-grab touch-none'
+              : ''
+          } ${
             zoom === 'fit' ? 'max-h-[372px] max-w-full h-auto w-auto' : 'max-w-none max-h-none'
           }`}
         />
@@ -319,6 +421,14 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
           <span>
             {item.width} × {item.height} px
           </span>
+          {transform.valid && transform.outputResized && (
+            <>
+              <span aria-hidden="true">→</span>
+              <span>
+                {transform.stageWidth} × {transform.stageHeight}
+              </span>
+            </>
+          )}
           <span aria-hidden="true">→</span>
           <span className={transform.valid ? 'font-medium text-ink' : 'text-danger'}>
             {transform.valid ? `${transform.outWidth} × ${transform.outHeight} px` : '—'}
@@ -331,6 +441,25 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
                   ? `${formatDelta(dw)}w / ${formatDelta(dh)}h`
                   : t.noChangesLabel}
               </span>
+              {(transform.scaleX !== 100 || transform.scaleY !== 100) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-accent">
+                    {t.contentMetaLabel}{' '}
+                    {transform.scaleX === transform.scaleY
+                      ? `${transform.scaleX}%`
+                      : `${transform.scaleX}%×${transform.scaleY}%`}
+                  </span>
+                </>
+              )}
+              {(transform.offsetX !== 0 || transform.offsetY !== 0) && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-accent">
+                    {formatDelta(transform.offsetX)}x / {formatDelta(transform.offsetY)}y
+                  </span>
+                </>
+              )}
             </>
           )}
         </div>

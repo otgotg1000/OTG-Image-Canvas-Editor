@@ -1,0 +1,6 @@
+{
+  "name": "CanvasFrame",
+  "description": "Offline batch canvas resizer for WEBP and PNG images with transparency support, live preview, progress tracking, ZIP export, and standalone single-file HTML export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

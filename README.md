@@ -68,18 +68,6 @@ npm run build
 npm run preview
 ```
 
----
-
-## Deployment (GitHub Pages)
-
-This repository includes a GitHub Actions workflow at `.github/workflows/deploy-pages.yml` configured for **Node.js 24**.
-
-1. Push your changes to the `main` branch.
-2. In your GitHub repository, go to **Settings → Pages**.
-3. Under **Build and deployment → Source**, select **GitHub Actions**.
-4. The workflow automatically runs unit tests, type-checks, builds `dist/` with the repository subpath (`VITE_BASE_PATH`), and deploys it to GitHub Pages.
-
-You can also trigger a manual release from the **Actions** tab using **Run workflow** (`workflow_dispatch`).
 
 ---
 

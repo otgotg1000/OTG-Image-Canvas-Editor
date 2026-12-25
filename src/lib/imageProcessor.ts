@@ -1,4 +1,10 @@
-import type { BatchItem, CanvasSettings, CanvasTransform, OpaqueBounds } from '../types';
+import type {
+  BatchItem,
+  CanvasSettings,
+  CanvasTransform,
+  OpaqueBounds,
+  SupportedImageMime,
+} from '../types';
 import {
   buildOutputFilename,
   computeCanvasTransform,
@@ -58,7 +64,7 @@ export async function createBatchItemFromFile(file: File): Promise<BatchItem | n
 export interface ProcessResult {
   blob: Blob;
   outputName: string;
-  outputMime: 'image/png' | 'image/webp';
+  outputMime: SupportedImageMime;
   transform: CanvasTransform;
 }
 
@@ -75,6 +81,13 @@ export async function processBatchItem(
     throw new Error(transform.errorCode || 'invalid_dimensions');
   }
 
+  const outputMime = resolveOutputMime(item.mimeType, settings.outputFormat);
+  const useSolidBg = settings.backgroundType === 'solid' || outputMime === 'image/jpeg';
+  const fillHex =
+    settings.backgroundType === 'solid'
+      ? normalizeHexColor(settings.backgroundColor, '#FFFFFF')
+      : '#FFFFFF';
+
   const composeCanvas = (
     target: HTMLCanvasElement,
     width: number,
@@ -87,8 +100,8 @@ export async function processBatchItem(
       throw new Error('Could not acquire 2D canvas context');
     }
 
-    if (settings.backgroundType === 'solid') {
-      ctx.fillStyle = normalizeHexColor(settings.backgroundColor, '#FFFFFF');
+    if (useSolidBg) {
+      ctx.fillStyle = fillHex;
       ctx.fillRect(0, 0, width, height);
     } else {
       ctx.clearRect(0, 0, width, height);
@@ -117,7 +130,12 @@ export async function processBatchItem(
     if (!finalCtx) {
       throw new Error('Could not acquire 2D canvas context');
     }
-    finalCtx.clearRect(0, 0, transform.outWidth, transform.outHeight);
+    if (useSolidBg) {
+      finalCtx.fillStyle = fillHex;
+      finalCtx.fillRect(0, 0, transform.outWidth, transform.outHeight);
+    } else {
+      finalCtx.clearRect(0, 0, transform.outWidth, transform.outHeight);
+    }
     finalCtx.imageSmoothingEnabled = true;
     finalCtx.imageSmoothingQuality = 'high';
     finalCtx.drawImage(stageCanvas, 0, 0, transform.outWidth, transform.outHeight);
@@ -125,8 +143,10 @@ export async function processBatchItem(
     composeCanvas(canvas, transform.outWidth, transform.outHeight);
   }
 
-  const outputMime = resolveOutputMime(item.mimeType, settings.outputFormat);
-  const quality = outputMime === 'image/webp' ? Math.max(0.1, Math.min(1, settings.webpQuality)) : undefined;
+  const quality =
+    outputMime === 'image/webp' || outputMime === 'image/jpeg'
+      ? Math.max(0.1, Math.min(1, settings.webpQuality))
+      : undefined;
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
@@ -229,7 +249,7 @@ export function triggerDownload(blobOrUrl: Blob | string, filename: string): voi
 function canvasToFile(
   canvas: HTMLCanvasElement,
   filename: string,
-  mimeType: 'image/png' | 'image/webp'
+  mimeType: SupportedImageMime
 ): Promise<File> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(

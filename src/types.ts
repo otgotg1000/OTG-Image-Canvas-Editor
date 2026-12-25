@@ -17,7 +17,9 @@ export type AnchorPosition =
 
 export type BackgroundType = 'transparent' | 'solid';
 
-export type OutputFormat = 'original' | 'png' | 'webp';
+export type SupportedImageMime = 'image/png' | 'image/webp' | 'image/jpeg';
+
+export type OutputFormat = 'original' | 'png' | 'webp' | 'jpeg';
 
 export type DownloadMode = 'zip' | 'individual' | 'manual';
 
@@ -117,7 +119,7 @@ export interface BatchItem {
   id: string;
   file: File;
   name: string;
-  mimeType: 'image/png' | 'image/webp';
+  mimeType: SupportedImageMime;
   size: number;
   width: number;
   height: number;
@@ -130,7 +132,7 @@ export interface BatchItem {
   outputWidth: number | null;
   outputHeight: number | null;
   outputSize: number | null;
-  outputMime: 'image/png' | 'image/webp' | null;
+  outputMime: SupportedImageMime | null;
 }
 
 export interface BatchProgressState {

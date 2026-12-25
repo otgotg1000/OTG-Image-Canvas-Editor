@@ -18,10 +18,10 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {
           id: basePath,
-          name: 'CanvasFrame — Offline Batch Canvas Resizer',
-          short_name: 'CanvasFrame',
+          name: 'OTG Image Canvas Editor',
+          short_name: 'OTG Canvas',
           description:
-            'Offline batch canvas resizer for WEBP and PNG images with transparency support, live preview, progress tracking, ZIP export, and single-file HTML export.',
+            'Offline batch canvas resizer for PNG, WEBP, and JPG images with transparency support, live preview, progress tracking, ZIP export, and single-file HTML export.',
           theme_color: '#0F172A',
           background_color: '#F8FAFC',
           display: 'standalone',

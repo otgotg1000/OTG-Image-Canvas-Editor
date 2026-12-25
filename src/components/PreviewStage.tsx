@@ -3,7 +3,9 @@ import { Grid3X3 } from 'lucide-react';
 import {
   formatBytes,
   formatDelta,
+  formatMimeLabel,
   normalizeHexColor,
+  resolveOutputMime,
 } from '../lib/canvasMath';
 import type { Translations } from '../lib/i18n';
 import type {
@@ -127,6 +129,13 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
       canvas.height = oh;
       ctx.clearRect(0, 0, ow, oh);
 
+      const outputMime = resolveOutputMime(item.mimeType, settings.outputFormat);
+      const useSolidBg = settings.backgroundType === 'solid' || outputMime === 'image/jpeg';
+      const fillHex =
+        settings.backgroundType === 'solid'
+          ? normalizeHexColor(settings.backgroundColor, '#FFFFFF')
+          : '#FFFFFF';
+
       const isScaled = transform.drawWidth !== sw || transform.drawHeight !== sh;
       const drawResult = (targetCtx: CanvasRenderingContext2D) => {
         if (transform.outputResized) {
@@ -135,8 +144,8 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
           stageCanvas.height = stH;
           const sctx = stageCanvas.getContext('2d');
           if (!sctx) return;
-          if (settings.backgroundType === 'solid') {
-            sctx.fillStyle = normalizeHexColor(settings.backgroundColor, '#FFFFFF');
+          if (useSolidBg) {
+            sctx.fillStyle = fillHex;
             sctx.fillRect(0, 0, stW, stH);
           } else {
             sctx.clearRect(0, 0, stW, stH);
@@ -148,12 +157,16 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
           } else {
             sctx.drawImage(img, transform.dx, transform.dy);
           }
+          if (useSolidBg) {
+            targetCtx.fillStyle = fillHex;
+            targetCtx.fillRect(0, 0, ow, oh);
+          }
           targetCtx.imageSmoothingEnabled = true;
           targetCtx.imageSmoothingQuality = 'high';
           targetCtx.drawImage(stageCanvas, 0, 0, ow, oh);
         } else {
-          if (settings.backgroundType === 'solid') {
-            targetCtx.fillStyle = normalizeHexColor(settings.backgroundColor, '#FFFFFF');
+          if (useSolidBg) {
+            targetCtx.fillStyle = fillHex;
             targetCtx.fillRect(0, 0, ow, oh);
           }
           if (isScaled) {
@@ -228,6 +241,8 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
     item.previewUrl,
     item.width,
     item.height,
+    item.mimeType,
+    settings.outputFormat,
     settings.backgroundType,
     settings.backgroundColor,
     transform.stageWidth,
@@ -416,7 +431,7 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2 font-mono text-xs text-muted tabular-nums">
         <div className="flex flex-wrap items-center gap-2">
-          <span>{item.mimeType === 'image/webp' ? 'WEBP' : 'PNG'}</span>
+          <span>{formatMimeLabel(item.mimeType)}</span>
           <span aria-hidden="true">·</span>
           <span>
             {item.width} × {item.height} px

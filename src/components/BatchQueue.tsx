@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { computeCanvasTransform, formatBytes } from '../lib/canvasMath';
+import { computeCanvasTransform, formatBytes, formatMimeLabel } from '../lib/canvasMath';
 import type { Translations } from '../lib/i18n';
 import type { BatchItem, CanvasSettings, QueueFilter } from '../types';
 
@@ -202,7 +202,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                             {item.name}
                           </button>
                           <div className="text-[11px] text-muted">
-                            {item.mimeType === 'image/webp' ? 'WEBP' : 'PNG'}
+                            {formatMimeLabel(item.mimeType)}
                           </div>
                         </div>
                       </div>

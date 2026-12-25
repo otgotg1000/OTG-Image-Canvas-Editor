@@ -7,6 +7,7 @@ import {
   computeFitScalePercent,
   formatBytes,
   formatDelta,
+  formatMimeLabel,
   isSupportedImageFile,
   normalizeHexColor,
 } from './canvasMath';
@@ -104,13 +105,26 @@ test('buildOutputFilename handles original, png, and webp conversions cleanly', 
     buildOutputFilename('hero:banner.png', 'image/png', 'webp', ''),
     'hero_banner.webp'
   );
+  assert.equal(
+    buildOutputFilename('photo.png', 'image/png', 'jpeg', '_edit'),
+    'photo_edit.jpg'
+  );
+  assert.equal(
+    buildOutputFilename('portrait.jpeg', 'image/jpeg', 'original', ''),
+    'portrait.jpg'
+  );
 });
 
-test('isSupportedImageFile accepts only PNG and WEBP', () => {
+test('isSupportedImageFile accepts PNG, WEBP, and JPG/JPEG', () => {
   assert.equal(isSupportedImageFile({ name: 'a.png', type: 'image/png' }), 'image/png');
   assert.equal(isSupportedImageFile({ name: 'b.WEBP', type: '' }), 'image/webp');
-  assert.equal(isSupportedImageFile({ name: 'c.jpg', type: 'image/jpeg' }), null);
-  assert.equal(isSupportedImageFile({ name: 'd.svg', type: 'image/svg+xml' }), null);
+  assert.equal(isSupportedImageFile({ name: 'c.jpg', type: 'image/jpeg' }), 'image/jpeg');
+  assert.equal(isSupportedImageFile({ name: 'd.JPEG', type: '' }), 'image/jpeg');
+  assert.equal(isSupportedImageFile({ name: 'e.gif', type: 'image/gif' }), null);
+  assert.equal(isSupportedImageFile({ name: 'f.svg', type: 'image/svg+xml' }), null);
+  assert.equal(formatMimeLabel('image/png'), 'PNG');
+  assert.equal(formatMimeLabel('image/webp'), 'WEBP');
+  assert.equal(formatMimeLabel('image/jpeg'), 'JPG');
 });
 
 test('format helpers and hex normalizer behave accurately', () => {
@@ -549,7 +563,9 @@ test('output resize runs after Relative, Ratio, and Fixed framing without discar
 test('standalone offline HTML is self-contained with zero external URLs', () => {
   const html = buildStandaloneHtml();
   assert.ok(html.startsWith('<!doctype html>'));
-  assert.ok(html.includes('CanvasFrame'));
+  assert.ok(html.includes('OTG Image Canvas Editor'));
+  assert.ok(html.includes('image/jpeg'));
+  assert.ok(html.includes('jpgHint'));
   assert.ok(html.includes('buildZip'));
   assert.ok(html.includes('modeRatio'));
   assert.ok(html.includes('modeResize'));

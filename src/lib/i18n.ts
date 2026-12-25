@@ -86,6 +86,8 @@ export interface Translations {
   formatOriginal: string;
   formatPng: string;
   formatWebp: string;
+  formatJpg: string;
+  jpgTransparencyHint: string;
   qualityLabel: string;
   suffixLabel: string;
   suffixPlaceholder: string;
@@ -252,7 +254,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     formatOriginal: 'Keep original',
     formatPng: 'PNG',
     formatWebp: 'WEBP',
-    qualityLabel: 'WEBP quality',
+    formatJpg: 'JPG',
+    jpgTransparencyHint: 'JPG does not support transparency; empty areas will fill white.',
+    qualityLabel: 'Quality (WEBP / JPG)',
     suffixLabel: 'Filename suffix',
     suffixPlaceholder: '_canvas',
 
@@ -271,11 +275,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     errInvalidScale: 'Content scale must be between 1% and 1000%.',
     errCropExceeds: 'Negative margins crop past the image boundary (minimum 1×1 px).',
     errExceedsMax: 'Canvas exceeds browser limit of 16,384 px per side.',
-    errUnsupportedFiles: 'Skipped unsupported file(s). Only PNG and WEBP are allowed.',
+    errUnsupportedFiles: 'Skipped unsupported file(s). Only PNG, WEBP, and JPG are allowed.',
     errDecodeFailed: 'Could not read image data.',
 
-    dropTitle: 'Drop PNG or WEBP images here',
-    dropSubtitle: 'Processed 100% locally in your browser with full alpha transparency preserved.',
+    dropTitle: 'Drop PNG, WEBP, or JPG images here',
+    dropSubtitle: 'Processed 100% locally in your browser with transparency preserved for PNG/WEBP.',
     dropOverlayTitle: 'Release to add images to batch',
     browseBtn: 'Select Images',
     loadSamplesBtn: 'Load Sample Assets',
@@ -420,7 +424,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     formatOriginal: 'Ikuti asli',
     formatPng: 'PNG',
     formatWebp: 'WEBP',
-    qualityLabel: 'Kualitas WEBP',
+    formatJpg: 'JPG',
+    jpgTransparencyHint: 'JPG tidak mendukung transparansi; area kosong diisi putih.',
+    qualityLabel: 'Kualitas (WEBP / JPG)',
     suffixLabel: 'Akhiran nama file',
     suffixPlaceholder: '_canvas',
 
@@ -439,11 +445,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     errInvalidScale: 'Skala isi harus antara 1% hingga 1000%.',
     errCropExceeds: 'Margin negatif memotong habis seluruh gambar (minimal 1×1 px).',
     errExceedsMax: 'Canvas melebihi batas browser 16.384 px per sisi.',
-    errUnsupportedFiles: 'File tidak didukung dilewati. Hanya PNG dan WEBP yang diizinkan.',
+    errUnsupportedFiles: 'File tidak didukung dilewati. Hanya PNG, WEBP, dan JPG yang diizinkan.',
     errDecodeFailed: 'Gagal membaca data gambar.',
 
-    dropTitle: 'Tarik & lepas gambar PNG atau WEBP di sini',
-    dropSubtitle: 'Diproses 100% lokal di browser Anda dengan transparansi penuh terjaga.',
+    dropTitle: 'Tarik & lepas gambar PNG, WEBP, atau JPG di sini',
+    dropSubtitle: 'Diproses 100% lokal di browser Anda dengan transparansi terjaga untuk PNG/WEBP.',
     dropOverlayTitle: 'Lepaskan untuk menambahkan ke antrean batch',
     browseBtn: 'Pilih Gambar',
     loadSamplesBtn: 'Muat Contoh Gambar',

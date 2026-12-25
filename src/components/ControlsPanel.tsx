@@ -237,7 +237,10 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
     </div>
   );
 
-  const showQuality = settings.outputFormat === 'webp' || settings.outputFormat === 'original';
+  const showQuality =
+    settings.outputFormat === 'webp' ||
+    settings.outputFormat === 'jpeg' ||
+    settings.outputFormat === 'original';
 
   const handleOpenSavePreset = () => {
     setIsAddingPreset(true);
@@ -1685,6 +1688,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
               <option value="original">{t.formatOriginal}</option>
               <option value="png">{t.formatPng}</option>
               <option value="webp">{t.formatWebp}</option>
+              <option value="jpeg">{t.formatJpg}</option>
             </select>
           </div>
 
@@ -1728,6 +1732,12 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
               className="w-full accent-accent"
             />
           </div>
+        )}
+
+        {settings.outputFormat === 'jpeg' && settings.backgroundType === 'transparent' && (
+          <p className="text-[11px] leading-relaxed text-muted">
+            {t.jpgTransparencyHint}
+          </p>
         )}
       </section>
 

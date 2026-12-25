@@ -398,7 +398,7 @@ export default function App() {
     if (ready.length === 0) return;
 
     const zipBlob = await buildZipBlobFromFiles(ready);
-    triggerDownload(zipBlob, 'canvasframe-batch.zip');
+    triggerDownload(zipBlob, 'otg-image-canvas-batch.zip');
     notify(t.zipDownloadedToast);
   }, [notify, t.zipDownloadedToast]);
 
@@ -511,7 +511,7 @@ export default function App() {
 
     if (settings.downloadMode === 'zip' && processedFiles.length > 0) {
       const zipBlob = await buildZipBlobFromFiles(processedFiles);
-      triggerDownload(zipBlob, 'canvasframe-batch.zip');
+      triggerDownload(zipBlob, 'otg-image-canvas-batch.zip');
       notify(t.zipDownloadedToast);
     } else {
       notify(`${t.progressDone} (${succeeded}/${total})`);
@@ -521,7 +521,7 @@ export default function App() {
   const handleExportHtml = () => {
     const html = buildStandaloneHtml();
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    triggerDownload(blob, 'canvasframe-offline.html');
+    triggerDownload(blob, 'otg-image-canvas-editor.html');
     notify(t.exportedHtmlToast);
   };
 
@@ -583,7 +583,7 @@ export default function App() {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".png,.webp,image/png,image/webp"
+            accept=".png,.webp,.jpg,.jpeg,image/png,image/webp,image/jpeg"
             multiple
             className="hidden"
             onChange={(e) => {

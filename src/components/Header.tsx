@@ -35,7 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={(e) => e.preventDefault()}
           className="text-base font-bold tracking-tight text-ink whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
         >
-          CanvasFrame
+          OTG Image Canvas Editor
         </a>
 
         <div className="flex items-center gap-2 shrink-0">

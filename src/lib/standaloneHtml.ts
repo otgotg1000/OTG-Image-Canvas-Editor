@@ -1,5 +1,5 @@
 /**
- * Builds a complete, self-contained single-file HTML5 offline CanvasFrame app.
+ * Builds a complete, self-contained single-file HTML5 offline OTG Image Canvas Editor app.
  * Contains zero external URLs, CDN links, or server dependencies so users can
  * save and double-click it directly from file:// anywhere without internet.
  */
@@ -9,7 +9,7 @@ export function buildStandaloneHtml(): string {
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CanvasFrame — Offline Single-File Batch Canvas Resizer</title>
+<title>OTG Image Canvas Editor — Offline Single-File Batch Canvas Resizer</title>
 <style>
   :root {
     --bg: #F8FAFC; --surface: #FFFFFF; --subtle: #F1F5F9;
@@ -99,7 +99,7 @@ export function buildStandaloneHtml(): string {
 </head>
 <body>
 <header class="header">
-  <div class="brand">CanvasFrame</div>
+  <div class="brand">OTG Image Canvas Editor</div>
   <div class="hdr-actions">
     <div class="seg" role="group" aria-label="Language">
       <button type="button" id="langEn" class="active">EN</button>
@@ -332,12 +332,14 @@ export function buildStandaloneHtml(): string {
           <option value="original" id="tFmtOrig">Keep original</option>
           <option value="png">PNG</option>
           <option value="webp">WEBP</option>
+          <option value="jpeg">JPG</option>
         </select>
       </div>
       <div class="field hidden" id="qualityRow">
-        <label for="qualityRange"><span id="tQuality">WEBP quality</span>: <span id="qualityVal" class="mono">92%</span></label>
+        <label for="qualityRange"><span id="tQuality">Quality (WEBP / JPG)</span>: <span id="qualityVal" class="mono">92%</span></label>
         <input id="qualityRange" type="range" min="10" max="100" value="92" />
       </div>
+      <div id="jpgHint" class="hidden" style="font-size:11px;color:var(--muted);line-height:1.4">JPG does not support transparency. Transparent areas are filled with white (#FFFFFF).</div>
       <div class="field">
         <label for="suffixInput" id="tSuffix">Filename suffix</label>
         <input id="suffixInput" class="input mono" type="text" value="_canvas" />
@@ -361,9 +363,9 @@ export function buildStandaloneHtml(): string {
   </aside>
 
   <main class="stage">
-    <input type="file" id="fileInput" accept=".png,.webp,image/png,image/webp" multiple class="hidden" />
+    <input type="file" id="fileInput" accept=".png,.webp,.jpg,.jpeg,image/png,image/webp,image/jpeg" multiple class="hidden" />
     <section id="emptyZone" class="dropzone">
-      <div style="font-size:17px;font-weight:600" id="tDropTitle">Drop PNG or WEBP images here</div>
+      <div style="font-size:17px;font-weight:600" id="tDropTitle">Drop PNG, WEBP, or JPG images here</div>
       <div style="color:var(--muted);max-width:440px" id="tDropSub">100% offline processing in your browser with full alpha transparency preserved.</div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px">
         <button type="button" class="btn btn-primary" id="browseBtn">Select Images</button>
@@ -435,7 +437,7 @@ export function buildStandaloneHtml(): string {
   </main>
 </div>
 
-<div id="dragOverlay" class="overlay hidden">Release to add PNG/WEBP images</div>
+<div id="dragOverlay" class="overlay hidden">Release to add PNG/WEBP/JPG images</div>
 <div id="toast" class="toast hidden"></div>
 
 <script>
@@ -454,11 +456,12 @@ export function buildStandaloneHtml(): string {
       contentScale: "Content Scale", scaleLock: "Lock", scaleUnlock: "Unlocked", scaleW: "Width (%)", scaleH: "Height (%)", fitBorder: "Fit Border", errScale: "Content scale must be between 1% and 1000%.",
       offsetHeading: "Position Offset", offsetReset: "Center", offsetHint: "Drag preview or enter X/Y px.",
       output: "Output & Transparency", trans: "Transparent", solid: "Solid color",
-      format: "Output format", fmtOrig: "Keep original", quality: "WEBP quality", suffix: "Filename suffix",
+      format: "Output format", fmtOrig: "Keep original", quality: "Quality (WEBP / JPG)", suffix: "Filename suffix",
+      jpgHint: "JPG does not support transparency. Transparent areas are filled with white (#FFFFFF).",
       batchDl: "Batch download", dlZip: "Auto ZIP", dlInd: "Each", dlMan: "Manual",
       processDl: "Process & Download", processOnly: "Process Batch", cancel: "Cancel",
       zipBtn: "Download ZIP", eachBtn: "Download Each",
-      dropTitle: "Drop PNG or WEBP images here", dropSub: "100% offline processing in your browser with full alpha transparency preserved.",
+      dropTitle: "Drop PNG, WEBP, or JPG images here", dropSub: "100% offline processing in your browser with full alpha transparency preserved.",
       browse: "Select Images", sample: "Load Sample Assets", preview: "Live Preview",
       after: "Result", before: "Original", checker: "Checker", light: "Light", dark: "Dark", fit: "Fit",
       queue: "Batch Queue", addMore: "Add Images", clear: "Clear All",
@@ -467,7 +470,7 @@ export function buildStandaloneHtml(): string {
       errInvalid: "Target width and height must be at least 1 px.",
       errCrop: "Negative margins crop past the image boundary (min 1×1 px).",
       errMax: "Canvas exceeds 16,384 px limit per side.",
-      skipToast: "Skipped unsupported file(s). Only PNG and WEBP allowed.",
+      skipToast: "Skipped unsupported file(s). Only PNG, WEBP, and JPG allowed.",
       doneToast: "Batch complete.",
       theme: { system: "System", light: "Light", dark: "Dark" }
     },
@@ -484,11 +487,12 @@ export function buildStandaloneHtml(): string {
       contentScale: "Ukuran Isi (Skala)", scaleLock: "Kunci", scaleUnlock: "Bebas", scaleW: "Lebar (%)", scaleH: "Tinggi (%)", fitBorder: "Pas ke Tepi", errScale: "Skala isi harus antara 1% hingga 1000%.",
       offsetHeading: "Geser Posisi Isi", offsetReset: "Tengah", offsetHint: "Tarik preview atau isi X/Y px.",
       output: "Output & Transparansi", trans: "Transparan", solid: "Warna solid",
-      format: "Format output", fmtOrig: "Ikuti asli", quality: "Kualitas WEBP", suffix: "Akhiran nama file",
+      format: "Format output", fmtOrig: "Ikuti asli", quality: "Kualitas (WEBP / JPG)", suffix: "Akhiran nama file",
+      jpgHint: "JPG tidak mendukung transparansi. Area transparan akan diisi putih (#FFFFFF).",
       batchDl: "Unduhan batch", dlZip: "ZIP Otomatis", dlInd: "Satuan", dlMan: "Manual",
       processDl: "Proses & Unduh", processOnly: "Proses Batch", cancel: "Batal",
       zipBtn: "Unduh ZIP", eachBtn: "Unduh Semua",
-      dropTitle: "Tarik & lepas gambar PNG atau WEBP di sini", dropSub: "Diproses 100% offline di browser Anda dengan transparansi penuh terjaga.",
+      dropTitle: "Tarik & lepas gambar PNG, WEBP, atau JPG di sini", dropSub: "Diproses 100% offline di browser Anda dengan transparansi penuh terjaga.",
       browse: "Pilih Gambar", sample: "Muat Contoh Gambar", preview: "Preview Langsung",
       after: "Hasil", before: "Asli", checker: "Kotak", light: "Terang", dark: "Gelap", fit: "Pas",
       queue: "Antrean Batch", addMore: "Tambah Gambar", clear: "Hapus Semua",
@@ -497,7 +501,7 @@ export function buildStandaloneHtml(): string {
       errInvalid: "Lebar dan tinggi target minimal 1 px.",
       errCrop: "Margin negatif memotong habis seluruh gambar (min 1×1 px).",
       errMax: "Canvas melebihi batas 16.384 px per sisi.",
-      skipToast: "File tidak didukung dilewati. Hanya PNG dan WEBP.",
+      skipToast: "File tidak didukung dilewati. Hanya PNG, WEBP, dan JPG.",
       doneToast: "Batch selesai.",
       theme: { system: "Sistem", light: "Terang", dark: "Gelap" }
     }
@@ -631,6 +635,8 @@ export function buildStandaloneHtml(): string {
     $("bgTrans").textContent = t.trans; $("bgSolid").textContent = t.solid;
     $("tFormat").textContent = t.format; $("tFmtOrig").textContent = t.fmtOrig;
     $("tQuality").textContent = t.quality; $("tSuffix").textContent = t.suffix;
+    $("jpgHint").textContent = t.jpgHint;
+    $("jpgHint").classList.toggle("hidden", !(state.format === "jpeg" && state.bgType === "transparent"));
     $("tBatchDl").textContent = t.batchDl;
     $("tDlZip").textContent = t.dlZip; $("tDlInd").textContent = t.dlInd; $("tDlMan").textContent = t.dlMan;
     $("processBtn").textContent = state.dlMode === "manual" ? t.processOnly : t.processDl;
@@ -775,11 +781,12 @@ export function buildStandaloneHtml(): string {
   function outMimeFor(item) {
     if (state.format === "png") return "image/png";
     if (state.format === "webp") return "image/webp";
+    if (state.format === "jpeg") return "image/jpeg";
     return item.mime;
   }
   function outNameFor(item) {
     var mime = outMimeFor(item);
-    var ext = mime === "image/webp" ? ".webp" : ".png";
+    var ext = mime === "image/webp" ? ".webp" : mime === "image/jpeg" ? ".jpg" : ".png";
     var d = item.name.lastIndexOf(".");
     var base = d > 0 ? item.name.slice(0, d) : item.name;
     return base + (state.suffix || "") + ext;
@@ -813,20 +820,24 @@ export function buildStandaloneHtml(): string {
       ctx.drawImage(img, 0, 0);
       $("previewMeta").textContent = item.name + " · " + item.w + " × " + item.h + " px · " + fmtBytes(item.size);
     } else {
+      var pMime = outMimeFor(item);
+      var pSolid = state.bgType === "solid" || pMime === "image/jpeg";
+      var pFill = state.bgType === "solid" ? state.bgColor : "#FFFFFF";
       canvas.width = tr.ow; canvas.height = tr.oh;
       if (tr.resized) {
         var scv = document.createElement("canvas"); scv.width = tr.stW; scv.height = tr.stH;
         var scx = scv.getContext("2d");
-        if (state.bgType === "solid") { scx.fillStyle = state.bgColor; scx.fillRect(0, 0, tr.stW, tr.stH); }
+        if (pSolid) { scx.fillStyle = pFill; scx.fillRect(0, 0, tr.stW, tr.stH); }
         else { scx.clearRect(0, 0, tr.stW, tr.stH); }
         if (tr.dw === item.w && tr.dh === item.h) { scx.drawImage(img, tr.dx, tr.dy); }
         else { scx.imageSmoothingEnabled = true; scx.imageSmoothingQuality = "high"; scx.drawImage(img, tr.dx, tr.dy, tr.dw, tr.dh); }
-        ctx.clearRect(0, 0, tr.ow, tr.oh);
+        if (pSolid) { ctx.fillStyle = pFill; ctx.fillRect(0, 0, tr.ow, tr.oh); }
+        else { ctx.clearRect(0, 0, tr.ow, tr.oh); }
         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
         ctx.drawImage(scv, 0, 0, tr.ow, tr.oh);
       } else {
-        if (state.bgType === "solid") {
-          ctx.fillStyle = state.bgColor; ctx.fillRect(0, 0, tr.ow, tr.oh);
+        if (pSolid) {
+          ctx.fillStyle = pFill; ctx.fillRect(0, 0, tr.ow, tr.oh);
         } else {
           ctx.clearRect(0, 0, tr.ow, tr.oh);
         }
@@ -912,7 +923,7 @@ export function buildStandaloneHtml(): string {
     var skipped = 0;
     for (var i = 0; i < fileList.length; i++) {
       var f = fileList[i], low = f.name.toLowerCase();
-      var mime = (f.type === "image/png" || low.endsWith(".png")) ? "image/png" : (f.type === "image/webp" || low.endsWith(".webp")) ? "image/webp" : null;
+      var mime = (f.type === "image/png" || low.endsWith(".png")) ? "image/png" : (f.type === "image/webp" || low.endsWith(".webp")) ? "image/webp" : (f.type === "image/jpeg" || f.type === "image/jpg" || low.endsWith(".jpg") || low.endsWith(".jpeg")) ? "image/jpeg" : null;
       if (!mime) { skipped++; continue; }
       var url = URL.createObjectURL(f);
       try {
@@ -944,20 +955,24 @@ export function buildStandaloneHtml(): string {
         var tr = computeTransform(item.w, item.h);
         if (!tr.valid) throw new Error(tr.err);
         var im = await loadImg(item.url);
+        var mime = outMimeFor(item);
+        var useSolid = state.bgType === "solid" || mime === "image/jpeg";
+        var fillHex = state.bgType === "solid" ? state.bgColor : "#FFFFFF";
         var cv = document.createElement("canvas"); cv.width = tr.ow; cv.height = tr.oh;
         var cx = cv.getContext("2d");
         if (tr.resized) {
           var psc = document.createElement("canvas"); psc.width = tr.stW; psc.height = tr.stH;
           var psx = psc.getContext("2d");
-          if (state.bgType === "solid") { psx.fillStyle = state.bgColor; psx.fillRect(0, 0, tr.stW, tr.stH); }
+          if (useSolid) { psx.fillStyle = fillHex; psx.fillRect(0, 0, tr.stW, tr.stH); }
           else { psx.clearRect(0, 0, tr.stW, tr.stH); }
           if (tr.dw === item.w && tr.dh === item.h) { psx.drawImage(im, tr.dx, tr.dy); }
           else { psx.imageSmoothingEnabled = true; psx.imageSmoothingQuality = "high"; psx.drawImage(im, tr.dx, tr.dy, tr.dw, tr.dh); }
-          cx.clearRect(0, 0, tr.ow, tr.oh);
+          if (useSolid) { cx.fillStyle = fillHex; cx.fillRect(0, 0, tr.ow, tr.oh); }
+          else { cx.clearRect(0, 0, tr.ow, tr.oh); }
           cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
           cx.drawImage(psc, 0, 0, tr.ow, tr.oh);
         } else {
-          if (state.bgType === "solid") { cx.fillStyle = state.bgColor; cx.fillRect(0, 0, tr.ow, tr.oh); }
+          if (useSolid) { cx.fillStyle = fillHex; cx.fillRect(0, 0, tr.ow, tr.oh); }
           else { cx.clearRect(0, 0, tr.ow, tr.oh); }
           if (tr.dw === item.w && tr.dh === item.h) {
             cx.drawImage(im, tr.dx, tr.dy);
@@ -966,8 +981,7 @@ export function buildStandaloneHtml(): string {
             cx.drawImage(im, tr.dx, tr.dy, tr.dw, tr.dh);
           }
         }
-        var mime = outMimeFor(item);
-        var blob = await new Promise(function(res, rej) { cv.toBlob(function(b) { b ? res(b) : rej(new Error("encode")); }, mime, mime === "image/webp" ? state.quality : undefined); });
+        var blob = await new Promise(function(res, rej) { cv.toBlob(function(b) { b ? res(b) : rej(new Error("encode")); }, mime, (mime === "image/webp" || mime === "image/jpeg") ? state.quality : undefined); });
         item.outBlob = blob; item.outName = outNameFor(item); item.status = "done";
         if (state.dlMode === "individual") dlBlob(item.outBlob, item.outName);
       } catch (e) { item.status = "error"; }
@@ -990,7 +1004,7 @@ export function buildStandaloneHtml(): string {
       var ab = await ready[i].outBlob.arrayBuffer();
       entries.push({ name: ready[i].outName, data: new Uint8Array(ab) });
     }
-    dlBlob(buildZip(entries), "canvasframe-batch.zip");
+    dlBlob(buildZip(entries), "otg-image-canvas-batch.zip");
   }
 
   function makeSamples() {
@@ -1252,11 +1266,11 @@ export function buildStandaloneHtml(): string {
       renderQueue(); renderPreview();
     };
   });
-  $("bgTrans").onclick = function() { state.bgType = "transparent"; $("bgTrans").classList.add("active"); $("bgSolid").classList.remove("active"); $("colorRow").classList.add("hidden"); renderPreview(); };
-  $("bgSolid").onclick = function() { state.bgType = "solid"; $("bgSolid").classList.add("active"); $("bgTrans").classList.remove("active"); $("colorRow").classList.remove("hidden"); renderPreview(); };
+  $("bgTrans").onclick = function() { state.bgType = "transparent"; $("bgTrans").classList.add("active"); $("bgSolid").classList.remove("active"); $("colorRow").classList.add("hidden"); $("jpgHint").classList.toggle("hidden", state.format !== "jpeg"); renderPreview(); };
+  $("bgSolid").onclick = function() { state.bgType = "solid"; $("bgSolid").classList.add("active"); $("bgTrans").classList.remove("active"); $("colorRow").classList.remove("hidden"); $("jpgHint").classList.add("hidden"); renderPreview(); };
   $("bgColor").oninput = function(e) { state.bgColor = e.target.value.toUpperCase(); $("bgHex").value = state.bgColor; renderPreview(); };
   $("bgHex").oninput = function(e) { if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) { state.bgColor = e.target.value.toUpperCase(); $("bgColor").value = state.bgColor; renderPreview(); } };
-  $("formatSel").onchange = function(e) { state.format = e.target.value; $("qualityRow").classList.toggle("hidden", state.format === "png"); renderQueue(); };
+  $("formatSel").onchange = function(e) { state.format = e.target.value; $("qualityRow").classList.toggle("hidden", state.format === "png"); $("jpgHint").classList.toggle("hidden", !(state.format === "jpeg" && state.bgType === "transparent")); renderQueue(); renderPreview(); };
   $("qualityRange").oninput = function(e) { state.quality = Number(e.target.value) / 100; $("qualityVal").textContent = e.target.value + "%"; };
   $("suffixInput").oninput = function(e) { state.suffix = e.target.value; };
   document.querySelectorAll("[data-dl]").forEach(function(btn) {
@@ -1342,7 +1356,7 @@ export function buildStandaloneHtml(): string {
     $("outRsW").value = state.outRsW; $("outRsH").value = state.outRsH; $("outRsLock").checked = !!state.outRsLock;
     $("bgTrans").classList.toggle("active", state.bgType !== "solid"); $("bgSolid").classList.toggle("active", state.bgType === "solid");
     $("colorRow").classList.toggle("hidden", state.bgType !== "solid"); $("bgColor").value = state.bgColor; $("bgHex").value = state.bgColor;
-    $("formatSel").value = state.format; $("qualityRow").classList.toggle("hidden", state.format === "png");
+    $("formatSel").value = state.format; $("qualityRow").classList.toggle("hidden", state.format === "png"); $("jpgHint").classList.toggle("hidden", !(state.format === "jpeg" && state.bgType === "transparent"));
     $("qualityRange").value = Math.round((Number(state.quality) || 0.92) * 100); $("qualityVal").textContent = $("qualityRange").value + "%";
     $("suffixInput").value = state.suffix || "";
     document.querySelectorAll("[data-dl]").forEach(function(b) { b.classList.toggle("active", b.dataset.dl === state.dlMode); });

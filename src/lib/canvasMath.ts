@@ -6,6 +6,7 @@ import type {
   OutputFormat,
   RatioPreset,
   SizePreset,
+  SupportedImageMime,
 } from '../types';
 
 export const MAX_CANVAS_SIDE = 16384;
@@ -687,12 +688,19 @@ export function computeFitScalePercent(
 }
 
 export function resolveOutputMime(
-  sourceMime: 'image/png' | 'image/webp',
+  sourceMime: SupportedImageMime,
   outputFormat: OutputFormat
-): 'image/png' | 'image/webp' {
+): SupportedImageMime {
   if (outputFormat === 'png') return 'image/png';
   if (outputFormat === 'webp') return 'image/webp';
+  if (outputFormat === 'jpeg') return 'image/jpeg';
   return sourceMime;
+}
+
+export function formatMimeLabel(mime: SupportedImageMime): 'PNG' | 'WEBP' | 'JPG' {
+  if (mime === 'image/webp') return 'WEBP';
+  if (mime === 'image/jpeg') return 'JPG';
+  return 'PNG';
 }
 
 export function sanitizeFilenameSegment(value: string): string {
@@ -701,12 +709,12 @@ export function sanitizeFilenameSegment(value: string): string {
 
 export function buildOutputFilename(
   originalName: string,
-  sourceMime: 'image/png' | 'image/webp',
+  sourceMime: SupportedImageMime,
   outputFormat: OutputFormat,
   suffix: string
 ): string {
   const mime = resolveOutputMime(sourceMime, outputFormat);
-  const ext = mime === 'image/webp' ? '.webp' : '.png';
+  const ext = mime === 'image/webp' ? '.webp' : mime === 'image/jpeg' ? '.jpg' : '.png';
   const lastDot = originalName.lastIndexOf('.');
   const base = lastDot > 0 ? originalName.slice(0, lastDot) : originalName;
   const cleanSuffix = sanitizeFilenameSegment(suffix);
@@ -714,13 +722,15 @@ export function buildOutputFilename(
   return `${cleanBase}${cleanSuffix}${ext}`;
 }
 
-export function isSupportedImageFile(file: { name: string; type?: string }): 'image/png' | 'image/webp' | null {
+export function isSupportedImageFile(file: { name: string; type?: string }): SupportedImageMime | null {
   const type = (file.type || '').toLowerCase();
   if (type === 'image/png') return 'image/png';
   if (type === 'image/webp') return 'image/webp';
+  if (type === 'image/jpeg' || type === 'image/jpg') return 'image/jpeg';
   const lowerName = file.name.toLowerCase();
   if (lowerName.endsWith('.png')) return 'image/png';
   if (lowerName.endsWith('.webp')) return 'image/webp';
+  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) return 'image/jpeg';
   return null;
 }
 
